@@ -1,0 +1,152 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { FORMS, FORM_IDS, PLANNED_FORMS, UNAVAILABLE_FORMS, buildReturnXml, validateReturn, getForm } from "./registry.js";
+import { MockMef } from "./mockMef.js";
+import { validateAgainstXsd, type XsdResult } from "./xsd.js";
+import { headerSchema, type Header } from "./header.js";
+
+const MOCK_NOTICE =
+  "MOCK ONLY: does not file with the IRS and does not connect to any IRS system or network. Test data only. Rule codes are illustrative unless a result marks basis as an IRS document; XML is not IRS-schema-valid unless xsd.status is 'valid'.";
+
+const formType = z
+  .enum(FORM_IDS)
+  .describe(`Form to process: ${FORM_IDS.join(", ")}. Call list_supported_forms first to see each form's fields. 940, 945, 1120-S and 8868 are not available.`);
+const data = z
+  .record(z.string(), z.unknown())
+  .describe("Return data as a JSON object using the field names shown by list_supported_forms. Unknown fields are rejected. Use fake values only: EINs start with 00 (e.g. 00-0000000), SSNs look like 000-00-0000.");
+
+const json = (obj: unknown, isError = false) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }],
+  ...(isError ? { isError: true } : {}),
+});
+
+/** Top-level field names of a zod object schema, with whether each is required. */
+function fieldList(schema: unknown): { name: string; required: boolean }[] {
+  const shape = (schema as { shape?: Record<string, { isOptional(): boolean }> }).shape ?? {};
+  return Object.entries(shape).map(([name, f]) => ({ name, required: !f.isOptional() }));
+}
+
+const notChecked = (): XsdResult => ({ status: "not_available", errors: [], note: "XML not generated (return failed input validation)" });
+
+export function createServer(mef: MockMef = new MockMef()): McpServer {
+  const server = new McpServer(
+    { name: "mcp-efile-mock", version: "0.2.0" },
+    {
+      instructions:
+        "MOCK e-File server for IRS employment-tax and extension forms. It does not file with the IRS, does not connect to any IRS system, and is for test data only: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection.",
+    },
+  );
+
+  server.registerTool(
+    "list_supported_forms",
+    {
+      title: "List supported forms",
+      description:
+        "List the form types this mock can validate, build and submit, with each form's top-level input fields (name and whether required), the optional `header` block fields, and which forms are planned or not available. Call this first. Read-only; no side effects.",
+      inputSchema: {},
+    },
+    async () =>
+      json({
+        notice: MOCK_NOTICE,
+        forms: [
+          ...Object.values(FORMS)
+            .filter((f) => FORM_IDS.includes(f.id))
+            .map((f) => ({ formType: f.id, title: f.title, period: f.period, status: "implemented (mock)", description: f.description, fields: fieldList(f.schema) })),
+          ...PLANNED_FORMS,
+          ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available to us", note: "Company is not authorized/able to file this form; intentionally not exposed" })),
+        ],
+        headerFields: fieldList(headerSchema),
+        headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the mock treats the return as a default test transmission. Test EINs must begin 00.",
+      }),
+  );
+
+  server.registerTool(
+    "validate_return",
+    {
+      title: "Validate return",
+      description:
+        "Check return JSON without submitting anything: input shape, line math recomputed from the inputs, deposit/liability checks, header and EIN rules. Returns `valid`, `errors` and `warnings` (each with a code, a JSON path, a message and a `basis`), `computed` totals, and `xsd` status. Read-only; stores nothing.",
+      inputSchema: { formType, data },
+    },
+    async ({ formType: ft, data: d }) => {
+      const validation = validateReturn(ft, d);
+      const { xml } = validation.valid ? buildReturnXml(ft, d) : { xml: null };
+      const xsd = xml ? await validateAgainstXsd(ft, xml) : notChecked();
+      // XSD errors are real schema errors: surface them in errors and flip validity.
+      const errors = [...validation.errors, ...xsd.errors.map((e) => ({ code: "XSD", path: e.line ? `xml:line ${e.line}` : "xml", message: e.message, basis: "IRS XSD" }))];
+      return json({ notice: MOCK_NOTICE, formType: ft, ...validation, valid: validation.valid && xsd.status !== "invalid", errors, xsd });
+    },
+  );
+
+  server.registerTool(
+    "build_return_xml",
+    {
+      title: "Build return XML",
+      description:
+        "Validate the return and convert it to illustrative MeF-style XML. The XML uses hand-modeled element names in a mock namespace and will not pass the real IRS schema. `xsd.status` is 'valid' or 'invalid' only if IRS XSDs are installed locally; 'not_available' means the XML was NOT schema-validated. Returns xml: null with the validation result if the input is invalid. Read-only.",
+      inputSchema: { formType, data },
+    },
+    async ({ formType: ft, data: d }) => {
+      const { xml, validation } = buildReturnXml(ft, d);
+      if (xml === null) return json({ notice: MOCK_NOTICE, xml: null, validation }, true);
+      return json({ notice: MOCK_NOTICE, xml, validation, xsd: await validateAgainstXsd(ft, xml) });
+    },
+  );
+
+  server.registerTool(
+    "mock_submit_return",
+    {
+      title: "Mock submit return",
+      description:
+        "Submit a return to the in-memory mock MeF (nothing leaves this process, nothing is persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
+      inputSchema: {
+        formType,
+        data,
+        forceReject: z.boolean().optional().describe("Test hook: force a rejection (code X0000-005-01) even if the return is valid"),
+      },
+    },
+    async ({ formType: ft, data: d, forceReject }) => {
+      const form = getForm(ft);
+      const { xml, validation } = buildReturnXml(ft, d);
+      if (!form || xml === null) {
+        return json({ notice: MOCK_NOTICE, submitted: false, reason: "Return failed schema validation; nothing transmitted", validation }, true);
+      }
+      const parsed = form.schema.parse(d);
+      const res = mef.submit({
+        formType: ft,
+        ...form.identity(parsed),
+        xml,
+        validationErrors: validation.errors,
+        validationWarnings: validation.warnings,
+        forceReject,
+        header: (parsed as { header?: Header }).header,
+      });
+      return json({ notice: MOCK_NOTICE, submitted: true, ...res, next: "Call get_acknowledgement with this submissionId" });
+    },
+  );
+
+  server.registerTool(
+    "get_acknowledgement",
+    {
+      title: "Get acknowledgement",
+      description:
+        "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. Polling can advance a Processing status, so repeat the call while it is Processing.",
+      inputSchema: {
+        submissionId: z.string().regex(/^\d{20}$/, "20-digit submission ID"),
+        format: z.enum(["json", "xml"]).default("json").describe("json (default) or xml for the illustrative acknowledgement XML"),
+      },
+    },
+    async ({ submissionId, format }) => {
+      if (format === "xml") {
+        const xml = mef.getAcknowledgementXml(submissionId);
+        if (!xml) return json({ notice: MOCK_NOTICE, error: `Unknown submissionId ${submissionId}` }, true);
+        return json({ notice: MOCK_NOTICE, xml });
+      }
+      const ack = mef.getAcknowledgement(submissionId);
+      if (!ack) return json({ notice: MOCK_NOTICE, error: `Unknown submissionId ${submissionId}` }, true);
+      return json({ notice: MOCK_NOTICE, ...ack });
+    },
+  );
+
+  return server;
+}

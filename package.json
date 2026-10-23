@@ -1,0 +1,53 @@
+{
+  "name": "mcp-efile-mock",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Mock MCP server for IRS e-File (MeF) employment-tax and extension forms (941, 941-X, 944, 4868, 7004). Does not file with the IRS or connect to any IRS system; test data only.",
+  "license": "MIT",
+  "author": "Terragroupe, LLC",
+  "repository": "",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "irs",
+    "e-file",
+    "efile",
+    "mef",
+    "modernized-e-file",
+    "payroll-tax",
+    "form-941",
+    "form-944",
+    "form-4868",
+    "form-7004",
+    "tax",
+    "mock",
+    "testing",
+    "typescript"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "mcp-efile-mock": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "npm run build && vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "xmllint-wasm": "5.2.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.21",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

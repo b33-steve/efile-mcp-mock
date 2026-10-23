@@ -1,0 +1,11 @@
+# Keep IRS reference downloads out of the published package (redistribution terms not verified).
+# Also covers schemas/xsd/, which may hold access-controlled IRS packages.
+schemas/
+test/
+tsconfig.json
+vitest.config.ts
+node_modules/
+coverage/
+*.tgz
+.env
+.env.*

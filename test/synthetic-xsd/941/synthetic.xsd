@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- SYNTHETIC test schema written by us. NOT an IRS schema. Exercises the validator plumbing only. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:terragroupe:mock-efile:illustrative"
+           targetNamespace="urn:terragroupe:mock-efile:illustrative" elementFormDefault="qualified">
+  <xs:element name="Return">
+    <xs:complexType><xs:sequence>
+      <xs:element name="ReturnHeader" type="xs:anyType"/>
+      <xs:element name="ReturnData"><xs:complexType><xs:sequence>
+        <xs:element name="IRS941"><xs:complexType><xs:sequence>
+          <xs:element name="EmployeeCnt" type="xs:nonNegativeInteger"/>
+          <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+        </xs:sequence></xs:complexType></xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+    </xs:sequence><xs:attribute name="returnVersion" type="xs:string"/></xs:complexType>
+  </xs:element>
+</xs:schema>

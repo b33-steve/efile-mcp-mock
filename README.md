@@ -1,0 +1,93 @@
+> **Mock server: does not file with the IRS, does not connect to any IRS system, test data only.**
+
+# mcp-efile-mock
+
+A local, offline [Model Context Protocol](https://modelcontextprotocol.io) server that mimics the shape of IRS Modernized e-File (MeF) for a few employment-tax and extension forms, so developers and AI assistants can practice building, validating and "submitting" returns without touching anything real.
+
+- No network calls at runtime, no IRS connection, no credentials, no persistence (submissions live in memory until the process exits).
+- Not IRS-approved and not affiliated with the IRS. It cannot file, extend or pay anything.
+- Use fake values only: EINs starting `00` (for example `00-0000000`), SSNs shaped like `000-00-0000`. Never enter real taxpayer identifiers.
+
+Copyright (c) 2026 Terragroupe, LLC. MIT licensed (see `LICENSE`). Security contact: see `SECURITY.md`.
+
+## What it models
+
+| Form | Notes |
+|------|-------|
+| 941 | Lines 1-15, deposit schedules, Schedule B (daily liability), Schedule R (aggregate filers), Form 8974 credit, refund choice |
+| 941-X | Per-line corrected vs previously reported amounts, adjustment and claim processes; linked to an original 941 in the mock MeF |
+| 944 | Line-numbered annual model: wages through balance due, daily 945-A style schedule, Form 8974, final return, third-party designee |
+| 4868 | Individual extension with optional payment (fake SSN only; signature only with payment) |
+| 7004 | Business extension for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A with due-date logic and payment authorization |
+
+Forms **940, 945, 1120-S and 8868** are intentionally not exposed (the maintainer is not authorized to file them). A 7004 request for 1120-S is refused. 943 is listed as planned, not implemented.
+
+Cross-cutting pieces:
+
+- **"00" EIN prefix rule.** A default (test) transmission needs an EIN beginning `00` (rule `R0000-148`, illustrative here). With the `production` indicator, `00` EINs are refused. Optional ATS mode adds the 94x test-EIN range.
+- **Return header.** Optional `header` block: Software ID (8 digits, first two = tax year; 94x quarterly `YY99NNNN`, annual `YY88NNNN`), ETIN, test indicator, transmitter IP, signature option (PIN / 8453 attachment), PIN fields, ERO and signer.
+- **Transmission container.** `mock_submit_return` returns an illustrative transmission header, manifest and zip-entry list (no file is created and nothing is sent), modeled on the public description in IRS Pub 4164.
+- **Acknowledgements.** JSON or illustrative XML. `Processing` is a *status record* (not proof of acceptance); `Accepted`/`Rejected` is an *acknowledgement*.
+
+## Accuracy and rule codes (read this)
+
+- **Rule codes are illustrative.** Codes such as `F941-030`, `HDR-001` or `R0000-148` are labeled `basis: "illustrative"` in every result. Only four codes are taken from a downloaded IRS document and are labeled with their source (`R0000-183-01`, `R0000-185`, `R0000-904-03`, `X0000-010`, all from Pub 4164); even those are paraphrased and applied loosely. See `src/rules.ts`.
+- **The official IRS MeF XSDs are not included.** The IRS distributes schema and business-rule packages only through its Secure Object Repository (e-Services login). The generated XML uses hand-modeled element names in a mock namespace and will **not** pass the real IRS schema. `xsd.status` is `not_available` unless you install a package yourself (see below), and `not_available` means the XML was **not** schema-validated.
+- **Optional real validation.** If you legitimately hold an IRS schema package, place it at `schemas/xsd/<form>/` with a `manifest.json` (`{"main": "<root .xsd>", "version": "..."}`). `src/xsd.ts` (pinned `xmllint-wasm`, pure WASM, offline) then validates against it. That folder is git-ignored and npm-ignored on purpose: do not redistribute IRS packages.
+- Due dates for 4868/7004 use weekend rollover only (federal holidays are not modeled) and follow the public IRS due-date charts for the common cases. Tax rates, limits and line numbers are modeled from public forms and may lag the current revision. Verify anything that matters against the IRS instructions.
+- Not modeled: stylesheets, 94x online signature PIN registration, state returns, real A2A/SOAP transport, certificates.
+
+## Tools
+
+| Tool | What it does |
+|------|--------------|
+| `list_supported_forms` | Lists forms, each form's top-level input fields (and which are required), the `header` fields, and which forms are planned or not available. Call first. |
+| `validate_return` | Validates `formType` + JSON `data`: input shape, recomputed line math, deposit/liability checks, header and EIN rules. Returns errors/warnings (code, path, message, basis), computed totals and `xsd` status. Read-only. |
+| `build_return_xml` | Validates, then returns illustrative MeF-style XML plus `xsd` status. Read-only. |
+| `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-digit submission ID, message ID and the illustrative transmission container. Optional `forceReject` test hook. |
+| `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). |
+
+Mock rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
+
+Totals you state under `stated` are cross-checked against recomputed values (more than $1.00 off is an error, up to $1.00 a rounding warning). Example 941 input (fake values) is in `test/fixtures.ts`.
+
+## Run
+
+Requires Node 22+.
+
+```bash
+npm install
+npm run build
+npm test            # builds, then runs vitest (unit tests + a stdio MCP smoke test)
+npm start           # runs the stdio server (waits for an MCP client)
+```
+
+## How to try it with Claude Code
+
+1. Build the server (above), then register it using the absolute path to `dist/index.js`:
+
+   ```bash
+   claude mcp add efile-mock -- node /absolute/path/to/mcp-efile-mock/dist/index.js
+   ```
+
+2. Start `claude` and ask, for example:
+
+   > Use the efile-mock tools. List the supported forms, then validate a Form 941 for Q1 2025 for "Test Co Mock", EIN 00-0000000, with 5 employees, $100,000 of wages, $10,000 of federal income tax withheld, all wages subject to social security and Medicare, $25,300 of deposits on a monthly schedule with monthly liabilities of 8433.33, 8433.33 and 8433.34. Then mock-submit it and show me the acknowledgement.
+
+   Try breaking it on purpose (change a monthly amount, use an EIN that does not start with 00, or submit the same return twice) and read the errors.
+
+3. Remove it with `claude mcp remove efile-mock`.
+
+Other MCP clients can launch the same command over stdio.
+
+## Package contents and IRS reference files
+
+`schemas/` holds reference files downloaded from irs.gov (Pubs 4163 and 4164, TY2026 accepted-forms lists, due-date charts) with their sources in `schemas/SOURCES.md`. Their redistribution terms were not verified here, so `schemas/` is **excluded from the npm package** by `.npmignore`. If you publish this repository to a public host, check those files' terms (or remove them and keep `SOURCES.md`) first. The package is also marked `"private": true` so an accidental `npm publish` fails; remove that line deliberately when you are ready to release.
+
+## Layout
+
+`src/forms/` per-form zod schema, math and XML; `src/header.ts` return header and EIN rule; `src/registry.ts` validate/build; `src/mockMef.ts` in-memory MeF; `src/transmission.ts` container and acknowledgement XML shapes; `src/rules.ts` rule-code provenance; `src/server.ts` MCP tools; `test/` vitest.
+
+## Out of scope
+
+Real MeF A2A transport (SOAP/WS-Security), X.509 certificate handling, official business-rule IDs and schema validation (needs IRS Secure Object Repository access), persistence, multi-tenant storage, and any real transmission. Do not use this project to prepare or transmit real returns.
