@@ -47,7 +47,7 @@ Cross-cutting pieces:
 | `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-digit submission ID, message ID and the illustrative transmission container. Optional `forceReject` test hook. |
 | `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). |
 
-Mock rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
+Mock rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`, and also `R0000-148` in test mode because it does not begin with `00`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
 
 Totals you state under `stated` are cross-checked against recomputed values (more than $1.00 off is an error, up to $1.00 a rounding warning). Example 941 input (fake values) is in `test/fixtures.ts`.
 
@@ -67,7 +67,7 @@ npm start           # runs the stdio server (waits for an MCP client)
 1. Build the server (above), then register it using the absolute path to `dist/index.js`:
 
    ```bash
-   claude mcp add efile-mock -- node /absolute/path/to/mcp-efile-mock/dist/index.js
+   claude mcp add efile-mock -- node /absolute/path/to/this-repo/dist/index.js
    ```
 
 2. Start `claude` and ask, for example:

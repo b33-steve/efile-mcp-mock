@@ -26,7 +26,7 @@ function fieldList(schema: unknown): { name: string; required: boolean }[] {
   return Object.entries(shape).map(([name, f]) => ({ name, required: !f.isOptional() }));
 }
 
-const notChecked = (): XsdResult => ({ status: "not_available", errors: [], note: "XML not generated (return failed input validation)" });
+const notChecked = (): XsdResult => ({ status: "not_available", errors: [], note: "XML not generated (return failed validation or business rules)" });
 
 export function createServer(mef: MockMef = new MockMef()): McpServer {
   const server = new McpServer(
@@ -130,7 +130,7 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     {
       title: "Get acknowledgement",
       description:
-        "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. Polling can advance a Processing status, so repeat the call while it is Processing.",
+        "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this mock the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {
         submissionId: z.string().regex(/^\d{20}$/, "20-digit submission ID"),
         format: z.enum(["json", "xml"]).default("json").describe("json (default) or xml for the illustrative acknowledgement XML"),
