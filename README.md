@@ -82,7 +82,7 @@ Other MCP clients can launch the same command over stdio.
 
 ## Package contents and IRS reference files
 
-`schemas/` holds reference files downloaded from irs.gov (Pubs 4163 and 4164, TY2026 accepted-forms lists, due-date charts) with their sources in `schemas/SOURCES.md`. Their redistribution terms were not verified here, so `schemas/` is **excluded from the npm package** by `.npmignore`. If you publish this repository to a public host, check those files' terms (or remove them and keep `SOURCES.md`) first. The package is also marked `"private": true` so an accidental `npm publish` fails; remove that line deliberately when you are ready to release.
+IRS reference documents (Pubs 4163 and 4164 and the TY2026 forms lists) were used while building the mock. They are **not included in this repository**; get them from irs.gov. Some rule codes in `src/rules.ts` cite Pub 4164 and the rest are labeled illustrative. The package is marked `"private": true` so an accidental `npm publish` fails; remove that line deliberately when you are ready to release.
 
 ## Layout
 
