@@ -41,6 +41,13 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     "list_supported_forms",
     {
       title: "List supported forms",
+      annotations: {
+        title: "List supported forms",
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       description:
         "List the form types this mock can validate, build and submit, with each form's top-level input fields (name and whether required), the optional `header` block fields, and which forms are planned or not available. Call this first. Read-only; no side effects.",
       inputSchema: {},
@@ -64,6 +71,13 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     "validate_return",
     {
       title: "Validate return",
+      annotations: {
+        title: "Validate return",
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       description:
         "Check return JSON without submitting anything: input shape, line math recomputed from the inputs, deposit/liability checks, header and EIN rules. Returns `valid`, `errors` and `warnings` (each with a code, a JSON path, a message and a `basis`), `computed` totals, and `xsd` status. Read-only; stores nothing.",
       inputSchema: { formType, data },
@@ -82,6 +96,13 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     "build_return_xml",
     {
       title: "Build return XML",
+      annotations: {
+        title: "Build return XML",
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       description:
         "Validate the return and convert it to illustrative MeF-style XML. The XML uses hand-modeled element names in a mock namespace and will not pass the real IRS schema. `xsd.status` is 'valid' or 'invalid' only if IRS XSDs are installed locally; 'not_available' means the XML was NOT schema-validated. Returns xml: null with the validation result if the input is invalid. Read-only.",
       inputSchema: { formType, data },
@@ -97,6 +118,13 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     "mock_submit_return",
     {
       title: "Mock submit return",
+      annotations: {
+        title: "Mock submit return",
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       description:
         "Submit a return to the in-memory mock MeF (nothing leaves this process, nothing is persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
       inputSchema: {
@@ -129,6 +157,13 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     "get_acknowledgement",
     {
       title: "Get acknowledgement",
+      annotations: {
+        title: "Get acknowledgement",
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       description:
         "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this mock the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {

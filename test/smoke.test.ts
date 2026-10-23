@@ -30,6 +30,21 @@ describe("MCP stdio smoke", () => {
     );
   });
 
+  it("declares accurate tool annotations on every tool", async () => {
+    const { tools } = await client.listTools();
+    const expected: Record<string, { title: string; readOnlyHint: boolean; idempotentHint: boolean }> = {
+      list_supported_forms: { title: "List supported forms", readOnlyHint: true, idempotentHint: true },
+      validate_return: { title: "Validate return", readOnlyHint: true, idempotentHint: true },
+      build_return_xml: { title: "Build return XML", readOnlyHint: true, idempotentHint: true },
+      mock_submit_return: { title: "Mock submit return", readOnlyHint: false, idempotentHint: false },
+      get_acknowledgement: { title: "Get acknowledgement", readOnlyHint: true, idempotentHint: true },
+    };
+    expect(tools.map((x) => x.name).sort()).toEqual(Object.keys(expected).sort());
+    for (const tool of tools) {
+      expect(tool.annotations, tool.name).toEqual({ ...expected[tool.name], destructiveHint: false, openWorldHint: false });
+    }
+  });
+
   it("lists forms", async () => {
     const { body } = await call("list_supported_forms", {});
     expect(body.forms.map((f: any) => f.formType)).toEqual(expect.arrayContaining(["941", "941-X", "944", "4868", "7004"]));

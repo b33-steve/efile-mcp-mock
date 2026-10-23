@@ -39,13 +39,15 @@ Cross-cutting pieces:
 
 ## Tools
 
-| Tool | What it does |
-|------|--------------|
-| `list_supported_forms` | Lists forms, each form's top-level input fields (and which are required), the `header` fields, and which forms are planned or not available. Call first. |
-| `validate_return` | Validates `formType` + JSON `data`: input shape, recomputed line math, deposit/liability checks, header and EIN rules. Returns errors/warnings (code, path, message, basis), computed totals and `xsd` status. Read-only. |
-| `build_return_xml` | Validates, then returns illustrative MeF-style XML plus `xsd` status. Read-only. |
-| `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-digit submission ID, message ID and the illustrative transmission container. Optional `forceReject` test hook. |
-| `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). |
+| Tool | What it does | MCP hints |
+|------|--------------|-----------|
+| `list_supported_forms` | Lists forms, each form's top-level input fields (and which are required), the `header` fields, and which forms are planned or not available. Call first. | read-only, idempotent; closed-world. |
+| `validate_return` | Validates `formType` + JSON `data`: input shape, recomputed line math, deposit/liability checks, header and EIN rules. Returns errors/warnings (code, path, message, basis), computed totals and `xsd` status. Read-only. | read-only, idempotent; closed-world. |
+| `build_return_xml` | Validates, then returns illustrative MeF-style XML plus `xsd` status. Read-only. | read-only, idempotent; closed-world. |
+| `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-digit submission ID, message ID and the illustrative transmission container. Optional `forceReject` test hook. | not read-only, non-destructive (only adds in-memory records), not idempotent; closed-world. |
+| `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). | read-only, idempotent; closed-world. |
+
+Every tool also declares its MCP `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` annotations; `openWorldHint` is false for all because the mock touches no external system.
 
 Mock rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`, and also `R0000-148` in test mode because it does not begin with `00`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
 
