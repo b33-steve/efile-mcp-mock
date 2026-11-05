@@ -5,7 +5,15 @@
   "description": "Mock MCP server for IRS e-File (MeF) employment-tax and extension forms (941, 941-X, 944, 4868, 7004). Does not file with the IRS or connect to any IRS system; test data only.",
   "license": "MIT",
   "author": "Terragroupe, LLC",
-  "repository": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/b33-steve/efile-mcp-mock.git"
+  },
+  "homepage": "https://efile.technology",
+  "bugs": {
+    "url": "https://github.com/b33-steve/efile-mcp-mock/issues"
+  },
+  "mcpName": "io.github.b33-steve/efile-mcp-mock",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -43,11 +51,11 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.1",
     "xmllint-wasm": "5.2.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.15.21",
     "typescript": "5.9.3",
-    "vitest": "3.2.4"
+    "vitest": "5.1.0"
   }
 }

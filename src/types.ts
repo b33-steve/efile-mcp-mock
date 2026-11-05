@@ -27,7 +27,7 @@ export interface FormDef<T = unknown> {
   /** What identity().ein holds. SSN-keyed forms (4868) carry a fake SSN there. Default EIN. */
   idKind?: "EIN" | "SSN";
   description: string;
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
+  schema: z.ZodType<T, unknown>;
   /** Business-rule checks after the schema passed. Pushes to errors/warnings. */
   check(data: T, errors: Issue[], warnings: Issue[]): Record<string, number | string>;
   /** ILLUSTRATIVE XML (not schema-valid). */
