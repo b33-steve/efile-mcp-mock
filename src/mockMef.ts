@@ -53,6 +53,8 @@ export interface MockMefOptions {
   passedSoftwareIds?: string[];
   /** If true, a 941-X with no accepted original 941 for the same EIN/year/quarter in this mock is rejected. Default false (warning only). */
   requirePrior941For941X?: boolean;
+  /** Keep at most this many submissions in memory; the oldest are dropped first. Default: unlimited. */
+  maxRecords?: number;
 }
 
 export const FAKE_EFIN = "000000";
@@ -66,11 +68,13 @@ export class MockMef {
   private readonly now: () => Date;
   private readonly passedSoftwareIds: Set<string>;
   private readonly requirePrior941For941X: boolean;
+  private readonly maxRecords: number;
 
   constructor(opts: MockMefOptions = {}) {
     this.passedSoftwareIds = new Set(opts.passedSoftwareIds ?? []);
     this.requirePrior941For941X = opts.requirePrior941For941X ?? false;
     this.pollsBeforeReady = opts.pollsBeforeReady ?? 0;
+    this.maxRecords = opts.maxRecords ?? Number.POSITIVE_INFINITY;
     this.now = opts.now ?? (() => new Date());
   }
 
@@ -164,6 +168,11 @@ export class MockMef {
       warnings: args.validationWarnings,
       pollsRemaining: this.pollsBeforeReady,
     });
+    while (this.records.size > this.maxRecords) {
+      const oldest = this.records.keys().next().value;
+      if (oldest === undefined) break;
+      this.records.delete(oldest);
+    }
     return { submissionId, status: "Received", receivedAt: at.toISOString(), transmission };
   }
 

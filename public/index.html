@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>efile.technology mock MCP server</title>
+<meta name="robots" content="noindex">
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, sans-serif; max-width: 680px; margin: 48px auto; padding: 0 16px; color: #1c2630; background: #fff; }
+  code { background: #f1f3f5; padding: 2px 5px; border-radius: 4px; font-size: 14px; }
+  .warn { border-left: 4px solid #b54708; padding: 8px 14px; background: #fff7ed; }
+  a { color: #0b5cad; }
+  @media (prefers-color-scheme: dark) { body { background: #12171c; color: #e6e9ec; } code { background: #232b33; } .warn { background: #2a1f14; } a { color: #7ab8ff; } }
+</style>
+</head>
+<body>
+<h1>efile.technology mock MCP server</h1>
+<p class="warn"><strong>Mock only.</strong> Free mock server for developers. It never sends anything to the IRS and cannot file anything. Use test data only.</p>
+<p>MCP endpoint (Streamable HTTP, no sign-in): <code>https://mcp.efile.technology/mcp</code></p>
+<p>It practices the shape of an e-file workflow for Forms 941, 941-X, 944 and 7004: build and check return XML, mock-submit, read a mock acknowledgement.</p>
+<ul>
+  <li>Test identifiers only: EINs starting 00 (00-0000000), SSNs starting 000 (000-00-0000), routing number 000000000. Real-looking SSNs, EINs and bank numbers are refused.</li>
+  <li>Nothing is stored. Submissions are held briefly in memory and may be gone on a later call. For a stable session, run it locally: <code>npx -y mcp-efile-mock</code></li>
+</ul>
+<p><a href="https://efile.technology/docs">Docs</a> · <a href="https://github.com/b33-steve/efile-mcp-mock">Source (MIT)</a> · <a href="https://efile.technology/privacy">Privacy</a></p>
+<p>Maintained by efile.technology (Terragroupe, LLC). Invite-only. Not affiliated with the IRS.</p>
+</body>
+</html>

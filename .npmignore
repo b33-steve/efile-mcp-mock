@@ -9,3 +9,9 @@ coverage/
 *.tgz
 .env
 .env.*
+
+# Hosted deployment files (not part of the npm package)
+api/
+public/
+vercel.json
+.vercel/

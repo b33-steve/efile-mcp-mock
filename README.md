@@ -67,6 +67,14 @@ Requires Node 22+.
 
 Listed in the official MCP Registry as `io.github.b33-steve/efile-mcp-mock`.
 
+## Hosted copy (no install)
+
+A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTTP, no sign-in, no API key). For example: `claude mcp add --transport http efile-mock https://mcp.efile.technology/mcp`.
+
+- Same five tools, still a mock: it never connects to the IRS and cannot file anything.
+- Test identifiers only. It refuses requests containing real-looking SSNs, EINs, routing or bank account numbers (`src/guard.ts`).
+- Nothing is stored and request bodies are not logged. Submissions are held briefly in memory and may be gone on a later call; for a stable session run it locally with `npx`.
+
 ## Run from source
 
 Requires Node 22+.
