@@ -60,7 +60,7 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
             .filter((f) => FORM_IDS.includes(f.id))
             .map((f) => ({ formType: f.id, title: f.title, period: f.period, status: "implemented (mock)", description: f.description, fields: fieldList(f.schema) })),
           ...PLANNED_FORMS,
-          ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available to us", note: "Company is not authorized/able to file this form; intentionally not exposed" })),
+          ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this mock", note: "Not modeled in this version of the mock; intentionally not exposed" })),
         ],
         headerFields: fieldList(headerSchema),
         headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the mock treats the return as a default test transmission. Test EINs must begin 00.",

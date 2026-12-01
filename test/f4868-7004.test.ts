@@ -71,7 +71,7 @@ describe("Form 7004", () => {
   it("1120-S and unknown types are refused", () => {
     const s = validateReturn("7004", { ...base7004(), returnType: "1120-S" });
     expect(s.valid).toBe(false);
-    expect(s.errors[0]?.message).toContain("not available to us");
+    expect(s.errors[0]?.message).toContain("not available in this mock");
     expect(validateReturn("7004", { ...base7004(), returnType: "8868" }).valid).toBe(false);
   });
   it("calendar-only forms, short-year reason, period sanity", () => {

@@ -8,6 +8,8 @@ A local, offline [Model Context Protocol](https://modelcontextprotocol.io) serve
 - Not IRS-approved and not affiliated with the IRS. It cannot file, extend or pay anything.
 - Use fake values only: EINs starting `00` (for example `00-0000000`), SSNs shaped like `000-00-0000`. Never enter real taxpayer identifiers.
 
+Maintained by [efile.technology](https://efile.technology) (Terragroupe, LLC), an invite-only e-filing API for software and AI agents. This mock is a separate, offline practice tool and cannot file anything. Mock docs: https://efile.technology/docs
+
 Copyright (c) 2026 Terragroupe, LLC. MIT licensed (see `LICENSE`). Security contact: see `SECURITY.md`.
 
 ## What it models
@@ -20,7 +22,7 @@ Copyright (c) 2026 Terragroupe, LLC. MIT licensed (see `LICENSE`). Security cont
 | 4868 | Individual extension with optional payment (fake SSN only; signature only with payment) |
 | 7004 | Business extension for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A with due-date logic and payment authorization |
 
-Forms **940, 945, 1120-S and 8868** are intentionally not exposed (the maintainer is not authorized to file them). A 7004 request for 1120-S is refused. 943 is listed as planned, not implemented.
+Forms **940, 945, 1120-S and 8868** are not exposed in this version of the mock. A 7004 request for 1120-S is refused. 943 is listed as planned, not implemented.
 
 Cross-cutting pieces:
 
