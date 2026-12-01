@@ -1,4 +1,4 @@
-> **Mock server: does not file with the IRS, does not connect to any IRS system, test data only.**
+> **Sandbox: test data only; nothing is sent to the IRS.**
 
 # mcp-efile-mock
 
@@ -10,7 +10,7 @@ A local, offline [Model Context Protocol](https://modelcontextprotocol.io) serve
 - Not IRS-approved and not affiliated with the IRS. It cannot file, extend or pay anything.
 - Use fake values only: EINs starting `00` (for example `00-0000000`), SSNs shaped like `000-00-0000`. Never enter real taxpayer identifiers.
 
-Maintained by [efile.technology](https://efile.technology) (Terragroupe, LLC), an invite-only e-filing API for software and AI agents. This mock is a separate, offline practice tool and cannot file anything. Mock docs: https://efile.technology/docs
+Maintained by [efile.technology](https://efile.technology) (Terragroupe, LLC), an invite-only e-filing API for software and AI agents. This sandbox is a separate practice tool and cannot file anything. Mock docs: https://efile.technology/docs
 
 Copyright (c) 2026 Terragroupe, LLC. MIT licensed (see `LICENSE`). Security contact: see `SECURITY.md`.
 
@@ -53,7 +53,7 @@ Cross-cutting pieces:
 
 Every tool also declares its MCP `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` annotations; `openWorldHint` is false for all because the mock touches no external system.
 
-Mock rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`, and also `R0000-148` in test mode because it does not begin with `00`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
+Sandbox rejection triggers: any validation error (codes carried into the ack), EIN `99-9999999` (`R0000-504-01`, and also `R0000-148` in test mode because it does not begin with `00`), a duplicate of an already accepted return for the same form/identifier/period (`R0000-902-01`), a production-indicator submission whose Software ID has not "passed testing" (`R0000-904-03`), and `forceReject` (`X0000-005-01`).
 
 Totals you state under `stated` are cross-checked against recomputed values (more than $1.00 off is an error, up to $1.00 a rounding warning). Example 941 input (fake values) is in `test/fixtures.ts`.
 
@@ -73,7 +73,7 @@ A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTT
 
 - Same five tools, still a mock: it never connects to the IRS and cannot file anything.
 - Test identifiers only. It refuses requests containing real-looking SSNs, EINs, routing or bank account numbers (`src/guard.ts`).
-- Request contents are not logged. Mock submissions are kept only in temporary server memory and may be gone on a later call; for a stable session run it locally with `npx`.
+- Request contents are not logged. Sandbox submissions are kept only in temporary server memory and may be gone on a later call; for a stable session run it locally with `npx`.
 
 ## Run from source
 

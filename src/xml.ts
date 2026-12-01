@@ -25,7 +25,7 @@ export function wrapReturn(formType: string, header: XNode[], body: XNode[], tim
   const data = render([["ReturnData", body]]);
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<!-- ILLUSTRATIVE, NOT SCHEMA-VALID. Mock output; element names modeled by hand. Treat as unvalidated unless the response xsd.status is "valid".`,
+    `<!-- ILLUSTRATIVE. Sandbox output; element names modeled by hand. Not an IRS MeF document. Do not transmit to the IRS.`,
     `     Not an IRS MeF document. Do not transmit to the IRS. -->`,
     `<Return xmlns="${NS}" returnVersion="mock-0.2">`,
     doc.split("\n").map((l) => "  " + l).join("\n"),

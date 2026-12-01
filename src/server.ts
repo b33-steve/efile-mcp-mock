@@ -6,7 +6,7 @@ import { validateAgainstXsd, type XsdResult } from "./xsd.js";
 import { headerSchema, type Header } from "./header.js";
 
 const MOCK_NOTICE =
-  "MOCK ONLY: does not file with the IRS and does not connect to any IRS system or network. Test data only. Rule codes are illustrative unless a result marks basis as an IRS document; XML is not IRS-schema-valid unless xsd.status is 'valid'.";
+  "Sandbox: test data only. Nothing is sent to the IRS. Rule codes are illustrative unless a result marks basis as an IRS document.";
 
 const formType = z
   .enum(FORM_IDS)
@@ -17,9 +17,9 @@ const data = z
 
 /** CL-198: extension forms must say plainly that nothing was filed and no extension was obtained. */
 const EXTENSION_FORMS = new Set(["4868", "7004"]);
-const EXTENSION_NOTICE = "MOCK: nothing was filed with the IRS and no extension was obtained.";
+const EXTENSION_NOTICE = "Sandbox: nothing was filed with the IRS and no extension was obtained.";
 const extNotice = (ft: string | undefined) => (ft && EXTENSION_FORMS.has(ft) ? { extensionNotice: EXTENSION_NOTICE } : {});
-const MOCK_PREFIX = "MOCK (does not file with the IRS). ";
+const MOCK_PREFIX = "Sandbox: test data only; nothing is sent to the IRS. ";
 
 const json = (obj: unknown, isError = false) => ({
   content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }],
@@ -40,18 +40,18 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted copy of the mock: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Mock submissions are kept only in temporary server memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
+  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Sandbox submissions are kept only in temporary server memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
     opts.hosted
-      ? `Unknown submissionId ${id}. The hosted mock keeps submissions only briefly in memory; call mock_submit_return again, or run the mock locally (npx -y mcp-efile-mock) for a stable session.`
+      ? `Unknown submissionId ${id}. The hosted sandbox keeps submissions only briefly in memory; call mock_submit_return again, or run the sandbox locally (npx -y mcp-efile-mock) for a stable session.`
       : `Unknown submissionId ${id}`;
   const server = new McpServer(
     { name: "mcp-efile-mock", version: "0.2.0" },
     {
       instructions:
-        "MOCK e-File server for IRS employment-tax and extension forms. It does not file with the IRS, does not connect to any IRS system, and is for test data only: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection." + (opts.hosted ? HOSTED_NOTE : ""),
+        "Sandbox e-File server for IRS employment-tax and extension forms. Test data only; nothing is sent to the IRS: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection." + (opts.hosted ? HOSTED_NOTE : ""),
     },
   );
 
@@ -68,7 +68,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
       },
       description:
 MOCK_PREFIX +
-        "List the form types this mock can validate, build and submit, with each form's top-level input fields (name and whether required), the optional `header` block fields, and which forms are planned or not available. Call this first. Read-only; no side effects.",
+        "List the form types this sandbox can validate, build and submit, with each form's top-level input fields (name and whether required), the optional `header` block fields, and which forms are planned or not available. Call this first. Read-only; no side effects.",
       inputSchema: {},
     },
     async () =>
@@ -77,12 +77,12 @@ MOCK_PREFIX +
         forms: [
           ...Object.values(FORMS)
             .filter((f) => FORM_IDS.includes(f.id))
-            .map((f) => ({ formType: f.id, title: f.title, period: f.period, status: "implemented (mock)", description: f.description, fields: fieldList(f.schema) })),
+            .map((f) => ({ formType: f.id, title: f.title, period: f.period, status: "available in the sandbox", description: f.description, fields: fieldList(f.schema) })),
           ...PLANNED_FORMS,
-          ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this mock", note: "Not modeled in this version of the mock; intentionally not exposed" })),
+          ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this sandbox", note: "Not modeled in this version of the sandbox; intentionally not exposed" })),
         ],
         headerFields: fieldList(headerSchema),
-        headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the mock treats the return as a default test transmission. Test EINs must begin 00.",
+        headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the sandbox treats the return as a default test transmission. Test EINs must begin 00.",
       }),
   );
 
@@ -125,7 +125,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Validate the return and convert it to illustrative MeF-style XML. The XML uses hand-modeled element names in a mock namespace and will not pass the real IRS schema. `xsd.status` is 'valid' or 'invalid' only if IRS XSDs are installed locally; 'not_available' means the XML was NOT schema-validated. Returns xml: null with the validation result if the input is invalid. Read-only.",
+        "Validate the return and convert it to illustrative MeF-style XML. The XML uses hand-modeled element names, not the IRS schema. `xsd.status` is 'valid' or 'invalid' only if IRS XSDs are installed locally; 'not_available' means the XML was NOT schema-validated. Returns xml: null with the validation result if the input is invalid. Read-only.",
       inputSchema: { formType, data },
     },
     async ({ formType: ft, data: d }) => {
@@ -138,9 +138,9 @@ MOCK_PREFIX +
   server.registerTool(
     "mock_submit_return",
     {
-      title: "Mock submit return",
+      title: "Submit return (sandbox)",
       annotations: {
-        title: "Mock submit return",
+        title: "Submit return (sandbox)",
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
@@ -148,7 +148,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Submit a return to the in-memory mock MeF (nothing leaves this process, nothing is persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
+        "Submit a return to the in-memory sandbox MeF (nothing leaves this process, nothing is persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
       inputSchema: {
         formType,
         data,
@@ -188,7 +188,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this mock the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
+        "Fetch the sandbox result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this sandbox the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {
         submissionId: z.string().regex(/^\d{20}$/, "20-digit submission ID"),
         format: z.enum(["json", "xml"]).default("json").describe("json (default) or xml for the illustrative acknowledgement XML"),

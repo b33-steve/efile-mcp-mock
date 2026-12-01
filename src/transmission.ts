@@ -38,7 +38,7 @@ export interface Transmission {
   issues: Issue[];
 }
 
-const comment = `<!-- ILLUSTRATIVE, NOT SCHEMA-VALID. Mock transmission shape modeled on public Pub 4164 text. Nothing is transmitted to the IRS. -->`;
+const comment = `<!-- ILLUSTRATIVE. Sandbox transmission shape modeled on public Pub 4164 text. Nothing is transmitted to the IRS. -->`;
 
 export function buildTransmission(t: TransmissionInput): Transmission {
   const issues: Issue[] = [];
@@ -126,7 +126,7 @@ export function buildAckXml(a: AckXmlInput): string {
   ];
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<!-- ILLUSTRATIVE, NOT SCHEMA-VALID. Mock ${a.kind} shape. A status record is not proof a return was accepted or rejected. -->`,
+    `<!-- ILLUSTRATIVE. Sandbox ${a.kind} shape. A status record is not proof a return was accepted or rejected. -->`,
     `<AcknowledgementList xmlns="${NS}" mock="true">`,
     render(nodes, 1),
     `</AcknowledgementList>`,

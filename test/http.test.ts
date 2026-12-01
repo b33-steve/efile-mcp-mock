@@ -25,7 +25,7 @@ describe("hosted HTTP mock", () => {
     expect(init.status).toBe(200);
     const ij = (await init.json()) as any;
     expect(ij.result.serverInfo.name).toBe("mcp-efile-mock");
-    expect(ij.result.instructions).toContain("public hosted copy");
+    expect(ij.result.instructions).toContain("public hosted sandbox");
     expect(init.headers.get("access-control-allow-origin")).toBe("*");
     const list = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const lj = (await list.json()) as any;
@@ -88,7 +88,7 @@ describe("CL-198 extension labels", () => {
   it("labels 4868 results and acknowledgements as mock with no extension obtained", async () => {
     const { base4868 } = await import("./fixtures.js");
     const v = await call("validate_return", { formType: "4868", data: base4868() });
-    expect(v.body.extensionNotice).toBe("MOCK: nothing was filed with the IRS and no extension was obtained.");
+    expect(v.body.extensionNotice).toBe("Sandbox: nothing was filed with the IRS and no extension was obtained.");
     const s = await call("mock_submit_return", { formType: "4868", data: base4868() });
     expect(s.body.extensionNotice).toContain("no extension was obtained");
     const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
@@ -99,7 +99,7 @@ describe("CL-198 extension labels", () => {
   it("prefixes every tool description with the mock label", async () => {
     const res = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const j = (await res.json()) as any;
-    for (const t of j.result.tools) expect(t.description.startsWith("MOCK (does not file with the IRS).")).toBe(true);
+    for (const t of j.result.tools) expect(t.description.startsWith("Sandbox: test data only; nothing is sent to the IRS.")).toBe(true);
   });
 });
 

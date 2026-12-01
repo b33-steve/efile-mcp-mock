@@ -134,7 +134,7 @@ export class MockMef {
       if (!prior && this.requirePrior941For941X) {
         errors.push(err("R941X-001", "(return)", "No accepted original Form 941 for this EIN/year/quarter exists in this mock (illustrative)"));
       } else if (!prior) {
-        args.validationWarnings = [...args.validationWarnings, err("R941X-W01", "(return)", "No accepted original Form 941 for this EIN/year/quarter was found in this mock; ATS-style standalone 941-X is allowed")];
+        args.validationWarnings = [...args.validationWarnings, err("R941X-W01", "(return)", "No accepted original Form 941 for this EIN/year/quarter was found in this sandbox; ATS-style standalone 941-X is allowed")];
       }
     }
     const transmission = buildTransmission({
