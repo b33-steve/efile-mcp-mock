@@ -83,3 +83,22 @@ describe("hosted identifier guard", () => {
     expect(findRealIdentifier({ bank: { routing: "000000000", account: "0000" } })).toBeUndefined();
   });
 });
+
+describe("CL-198 extension labels", () => {
+  it("labels 4868 results and acknowledgements as mock with no extension obtained", async () => {
+    const { base4868 } = await import("./fixtures.js");
+    const v = await call("validate_return", { formType: "4868", data: base4868() });
+    expect(v.body.extensionNotice).toBe("MOCK: nothing was filed with the IRS and no extension was obtained.");
+    const s = await call("mock_submit_return", { formType: "4868", data: base4868() });
+    expect(s.body.extensionNotice).toContain("no extension was obtained");
+    const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
+    expect(a.body.extensionNotice).toContain("no extension was obtained");
+    const n = await call("validate_return", { formType: "941", data: base941() });
+    expect(n.body.extensionNotice).toBeUndefined();
+  });
+  it("prefixes every tool description with the mock label", async () => {
+    const res = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    const j = (await res.json()) as any;
+    for (const t of j.result.tools) expect(t.description.startsWith("MOCK (does not file with the IRS).")).toBe(true);
+  });
+});
