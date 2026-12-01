@@ -59,6 +59,7 @@ Totals you state under `stated` are cross-checked against recomputed values (mor
 
 Requires Node 22+.
 
+- **npm:** `claude mcp add efile-mock -- npx -y mcp-efile-mock`, or in any MCP client config: `{"command": "npx", "args": ["-y", "mcp-efile-mock"]}`.
 - **MCP bundle:** download `efile-mcp-mock-0.2.0.mcpb` from the [latest release](https://github.com/b33-steve/efile-mcp-mock/releases/latest) and open it in an MCP client that supports MCP bundles.
 - **From source:** see the next section.
 

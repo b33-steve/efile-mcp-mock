@@ -7,8 +7,16 @@
     "source": "github",
     "id": "1431566751"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-efile-mock",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    },
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/b33-steve/efile-mcp-mock/releases/download/v0.2.0/efile-mcp-mock-0.2.0.mcpb",
