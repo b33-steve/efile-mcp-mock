@@ -55,15 +55,14 @@ Mock rejection triggers: any validation error (codes carried into the ack), EIN 
 
 Totals you state under `stated` are cross-checked against recomputed values (more than $1.00 off is an error, up to $1.00 a rounding warning). Example 941 input (fake values) is in `test/fixtures.ts`.
 
-## Quick start (npm)
+## Quick start
 
 Requires Node 22+.
 
-```bash
-claude mcp add efile-mock -- npx -y mcp-efile-mock
-```
+- **MCP bundle:** download `efile-mcp-mock-0.2.0.mcpb` from the [latest release](https://github.com/b33-steve/efile-mcp-mock/releases/latest) and open it in an MCP client that supports MCP bundles.
+- **From source:** see the next section.
 
-Or in any MCP client config: `{"command": "npx", "args": ["-y", "mcp-efile-mock"]}`.
+Listed in the official MCP Registry as `io.github.b33-steve/efile-mcp-mock`.
 
 ## Run from source
 
