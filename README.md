@@ -2,6 +2,8 @@
 
 # mcp-efile-mock
 
+[![b33-steve/efile-mcp-mock MCP server](https://glama.ai/mcp/servers/b33-steve/efile-mcp-mock/badges/score.svg)](https://glama.ai/mcp/servers/b33-steve/efile-mcp-mock)
+
 A local, offline [Model Context Protocol](https://modelcontextprotocol.io) server that mimics the shape of IRS Modernized e-File (MeF) for a few employment-tax and extension forms, so developers and AI assistants can practice building, validating and "submitting" returns without touching anything real.
 
 - No network calls at runtime, no IRS connection, no credentials, no persistence (submissions live in memory until the process exits).
