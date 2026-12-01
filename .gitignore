@@ -15,3 +15,4 @@ coverage
 # IRS schema / business-rule packages come from the access-controlled Secure Object Repository:
 # never commit them to a public repository.
 schemas/xsd/
+.vercel/

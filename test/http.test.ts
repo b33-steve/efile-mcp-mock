@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { handleMcpRequest, MAX_BODY_BYTES } from "../src/http.js";
+import { findRealIdentifier } from "../src/guard.js";
+import { base941 } from "./fixtures.js";
+
+const URL_ = "https://mcp.example.test/mcp";
+const post = (body: unknown) =>
+  handleMcpRequest(
+    new Request(URL_, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "Mcp-Protocol-Version": "2025-06-18" },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+const call = async (name: string, args: Record<string, unknown>, id = 9) => {
+  const res = await post({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  expect(res.status).toBe(200);
+  const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
+  return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
+};
+
+describe("hosted HTTP mock", () => {
+  it("initializes and lists the five tools", async () => {
+    const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    expect(init.status).toBe(200);
+    const ij = (await init.json()) as any;
+    expect(ij.result.serverInfo.name).toBe("mcp-efile-mock");
+    expect(ij.result.instructions).toContain("public hosted copy");
+    expect(init.headers.get("access-control-allow-origin")).toBe("*");
+    const list = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    const lj = (await list.json()) as any;
+    expect(lj.result.tools.map((t: { name: string }) => t.name).sort()).toEqual(
+      ["build_return_xml", "get_acknowledgement", "list_supported_forms", "mock_submit_return", "validate_return"],
+    );
+  });
+
+  it("accepts test identifiers and keeps a submission for the acknowledgement call", async () => {
+    const v = await call("validate_return", { formType: "941", data: base941() });
+    expect(v.isError).toBe(false);
+    const s = await call("mock_submit_return", { formType: "941", data: base941() });
+    expect(s.body.submissionId).toMatch(/^\d{20}$/);
+    const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
+    expect(a.body.mock).toBe(true);
+    expect(["Accepted", "Rejected"]).toContain(a.body.status);
+  });
+
+  it("explains a missing submission in hosted terms", async () => {
+    const a = await call("get_acknowledgement", { submissionId: "00000020263359999999" });
+    expect(a.isError).toBe(true);
+    expect(a.body.error).toContain("npx -y mcp-efile-mock");
+  });
+
+  it("refuses a real-looking SSN without echoing it", async () => {
+    const data = { ...base941(), note: "employee 123-45-6789" };
+    const r = await call("validate_return", { formType: "941", data });
+    expect(r.isError).toBe(true);
+    expect(r.body.kind).toBe("ssn");
+    expect(JSON.stringify(r.body)).not.toContain("123-45-6789");
+  });
+
+  it("rejects non-POST, oversized and batch requests", async () => {
+    expect((await handleMcpRequest(new Request(URL_, { method: "GET" }))).status).toBe(405);
+    expect((await handleMcpRequest(new Request(URL_, { method: "OPTIONS" }))).status).toBe(204);
+    expect((await post("x".repeat(MAX_BODY_BYTES + 1))).status).toBe(413);
+    expect((await post([{ jsonrpc: "2.0", id: 1, method: "tools/list" }])).status).toBe(400);
+    expect((await post("{not json")).status).toBe(400);
+  });
+});
+
+describe("hosted identifier guard", () => {
+  it.each([
+    ["000-00-0000"], ["00-0000000"], ["00-3000001"], ["000000000"], ["111-11-1111"], ["99-9999999"], ["2027-04-15"], ["00000020263350000001"],
+  ])("allows test value %s", (v) => expect(findRealIdentifier({ v })).toBeUndefined());
+  it.each([
+    ["123-45-6789", "ssn"], ["12-3456789", "ein"], ["123456789", "nine_digit_number"], ["021000021", "nine_digit_number"],
+  ])("refuses %s", (v, kind) => expect(findRealIdentifier({ v })?.kind).toBe(kind));
+  it("never treats amounts as identifiers", () => {
+    expect(findRealIdentifier({ wages: 123456789, tax: "123456789.00", total: 987654321 })).toBeUndefined();
+    expect(findRealIdentifier({ ssn: 123456789 })?.kind).toBe("nine_digit_number");
+  });
+  it("refuses a real-looking bank account under an account key", () => {
+    expect(findRealIdentifier({ bank: { routing: "000000000", account: "4402187730" } })?.kind).toBe("bank_account");
+    expect(findRealIdentifier({ bank: { routing: "000000000", account: "0000" } })).toBeUndefined();
+  });
+});

@@ -28,12 +28,24 @@ function fieldList(schema: unknown): { name: string; required: boolean }[] {
 
 const notChecked = (): XsdResult => ({ status: "not_available", errors: [], note: "XML not generated (return failed validation or business rules)" });
 
-export function createServer(mef: MockMef = new MockMef()): McpServer {
+export interface ServerOptions {
+  /** Hosted (public HTTP) mode: changes the instructions and the unknown-submission message. */
+  hosted?: boolean;
+}
+
+const HOSTED_NOTE =
+  " This is the public hosted copy of the mock: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Submissions are kept only briefly in memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again. Nothing is logged or stored.";
+
+export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
+  const unknownId = (id: string) =>
+    opts.hosted
+      ? `Unknown submissionId ${id}. The hosted mock keeps submissions only briefly in memory; call mock_submit_return again, or run the mock locally (npx -y mcp-efile-mock) for a stable session.`
+      : `Unknown submissionId ${id}`;
   const server = new McpServer(
     { name: "mcp-efile-mock", version: "0.2.0" },
     {
       instructions:
-        "MOCK e-File server for IRS employment-tax and extension forms. It does not file with the IRS, does not connect to any IRS system, and is for test data only: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection.",
+        "MOCK e-File server for IRS employment-tax and extension forms. It does not file with the IRS, does not connect to any IRS system, and is for test data only: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection." + (opts.hosted ? HOSTED_NOTE : ""),
     },
   );
 
@@ -174,11 +186,11 @@ export function createServer(mef: MockMef = new MockMef()): McpServer {
     async ({ submissionId, format }) => {
       if (format === "xml") {
         const xml = mef.getAcknowledgementXml(submissionId);
-        if (!xml) return json({ notice: MOCK_NOTICE, error: `Unknown submissionId ${submissionId}` }, true);
+        if (!xml) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
         return json({ notice: MOCK_NOTICE, xml });
       }
       const ack = mef.getAcknowledgement(submissionId);
-      if (!ack) return json({ notice: MOCK_NOTICE, error: `Unknown submissionId ${submissionId}` }, true);
+      if (!ack) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
       return json({ notice: MOCK_NOTICE, ...ack });
     },
   );
