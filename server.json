@@ -7,7 +7,7 @@
     "source": "github",
     "id": "1431566751"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "npm",
@@ -24,6 +24,12 @@
       "transport": {
         "type": "stdio"
       }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.efile.technology/mcp"
     }
   ],
   "websiteUrl": "https://efile.technology/docs"
