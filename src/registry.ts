@@ -14,7 +14,7 @@ export const FORMS: Record<string, FormDef<any>> = { "941": form941, "941-X": fo
 /** Forms this company cannot file (no authorization/access). Never implement or enable. */
 export const UNAVAILABLE_FORMS = ["940", "945", "1120-S", "8868"] as const;
 
-/** Form types exposed through MCP tools: everything except forms we are not authorized to file. */
+/** Form types exposed through MCP tools: everything except the forms this version of the mock does not expose. */
 export const FORM_IDS = Object.keys(FORMS).filter((k) => !(UNAVAILABLE_FORMS as readonly string[]).includes(k)) as [string, ...string[]];
 
 /** Forms the IRS schema work targets. All have illustrative XML generation; real XSDs must be supplied from the IRS SOR. */

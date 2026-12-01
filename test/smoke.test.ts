@@ -51,9 +51,9 @@ describe("MCP stdio smoke", () => {
     const f941 = body.forms.find((f: any) => f.formType === "941");
     expect(f941.fields).toEqual(expect.arrayContaining([{ name: "filer", required: true }, { name: "header", required: false }]));
     expect(body.headerFields.map((f: any) => f.name)).toEqual(expect.arrayContaining(["softwareId", "etin", "testIndicator"]));
-    for (const id of ["945", "1120-S", "8868", "940"]) expect(body.forms.find((f: any) => f.formType === id).status).toBe("not available to us");
+    for (const id of ["945", "1120-S", "8868", "940"]) expect(body.forms.find((f: any) => f.formType === id).status).toBe("not available in this mock");
     const f940 = body.forms.find((f: any) => f.formType === "940");
-    expect(f940.status).toBe("not available to us");
+    expect(f940.status).toBe("not available in this mock");
   });
 
   it("validate -> build -> submit -> ack (accepted), then duplicate rejected", async () => {

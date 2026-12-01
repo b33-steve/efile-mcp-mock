@@ -5,7 +5,7 @@
  * Due-date logic is derived from the public IRS "Form 7004 Due Dates" chart stored in
  * server/schemas/ty2026-7004-due-dates/: weekend rollover only (federal holidays NOT modeled), and special
  * cases (1120-F boxes 2/4, the 1120 June-30 fiscal year, 1065 section 1.6081-5 cases) are NOT modeled.
- * Form 1120-S and Form 8868 are "not available to us": 7004 requests for 1120-S are refused.
+ * Form 1120-S and Form 8868 are "not available in this mock": 7004 requests for 1120-S are refused.
  * Rule codes F7004-nnn are ILLUSTRATIVE. XML is ILLUSTRATIVE, NOT SCHEMA-VALID.
  */
 import { z } from "zod";
@@ -35,7 +35,7 @@ const RULES: Record<(typeof RETURN_TYPES_7004)[number], { dueMonths: number; cal
 
 const returnType = z.string().superRefine((v, ctx) => {
   if ((UNAVAILABLE_7004 as readonly string[]).includes(v)) {
-    ctx.addIssue({ code: "custom", message: `${v} is not available to us; this mock will not build an extension for it` });
+    ctx.addIssue({ code: "custom", message: `${v} is not available in this mock; it will not build an extension for it` });
   } else if (!(RETURN_TYPES_7004 as readonly string[]).includes(v)) {
     ctx.addIssue({ code: "custom", message: `Unsupported return type '${v}'. Supported: ${RETURN_TYPES_7004.join(", ")}` });
   }
@@ -176,7 +176,7 @@ export const form7004: FormDef<Data7004> = {
   title: "Application for Automatic Extension of Time To File Certain Business Returns",
   period: "extension",
   family: "7004",
-  description: "Business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available to us).",
+  description: "Business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available in this mock).",
   schema: schema7004,
   check: check7004,
   toXml: xml7004,
