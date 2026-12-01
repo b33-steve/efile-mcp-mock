@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleMcpRequest, MAX_BODY_BYTES } from "../src/http.js";
 import { findRealIdentifier } from "../src/guard.js";
 import { base941 } from "./fixtures.js";
@@ -100,5 +100,29 @@ describe("CL-198 extension labels", () => {
     const res = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const j = (await res.json()) as any;
     for (const t of j.result.tools) expect(t.description.startsWith("MOCK (does not file with the IRS).")).toBe(true);
+  });
+});
+
+describe("hosted mock never writes request contents to logs", () => {
+  it("prints nothing to the console for malformed, invalid or refused requests", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    const marker = "SENTINEL-7781-not-for-logs";
+    try {
+      await post(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"${marker}"`);
+      await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "validate_return", arguments: { formType: "941", data: { [marker]: marker } } } });
+      await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: marker, arguments: {} } });
+      await post({ jsonrpc: "2.0", id: 4, method: marker, params: { x: marker } });
+      await post({ id: 5, nonsense: marker });
+      await post({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "validate_return", arguments: { formType: "941", data: { note: `${marker} 123-45-6789` } } } });
+      await post({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "get_acknowledgement", arguments: { submissionId: marker } } });
+      for (const s of spies) expect(s).not.toHaveBeenCalled();
+    } finally {
+      for (const s of spies) s.mockRestore();
+    }
+  });
+  it("answers a malformed body with a fixed error that does not echo the input", async () => {
+    const res = await post('{"secret":"SENTINEL-echo-check"');
+    expect(res.status).toBe(400);
+    expect(await res.text()).not.toContain("SENTINEL-echo-check");
   });
 });
