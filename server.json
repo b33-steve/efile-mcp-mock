@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.b33-steve/efile-mcp-mock",
-  "description": "Sandbox MCP server for IRS e-file (MeF) payroll and extension forms. Test data only; nothing is sent to the IRS.",
+  "description": "Sandbox MCP server for IRS e-file (MeF) payroll forms. Test data only; nothing is sent to the IRS.",
   "repository": {
     "url": "https://github.com/b33-steve/efile-mcp-mock",
     "source": "github",
