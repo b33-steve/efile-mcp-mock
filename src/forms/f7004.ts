@@ -126,7 +126,7 @@ function check7004(d: Data7004, errors: Issue[], warnings: Issue[]): Record<stri
   }
   if (paid === 0 && d.header?.signatureOption) warnings.push(err("F7004-W09", "header.signatureOption", "No signature is needed on an extension with no payment"));
   if (paid > balanceDue) warnings.push(err("F7004-W10", "amountPaid", `Amount paid (${fmt(paid)}) exceeds balance due (${fmt(balanceDue)})`));
-  if (balanceDue > paid) warnings.push(err("F7004-W11", "amountPaid", `Balance due of ${fmt(balanceDue - paid)} is unpaid; the extension is for filing time, not payment time`));
+  if (balanceDue > paid) warnings.push(err("F7004-W11", "amountPaid", `MOCK check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 7004 extends the time to file, not the time to pay.`));
   const dues = dueDates7004(d);
   return {
     tentativeTotalTax: fromCents(tax),
