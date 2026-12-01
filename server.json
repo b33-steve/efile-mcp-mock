@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.b33-steve/efile-mcp-mock",
+  "description": "Mock MCP server for IRS e-file (MeF) payroll and extension forms. Does not file with the IRS.",
+  "repository": {
+    "url": "https://github.com/b33-steve/efile-mcp-mock",
+    "source": "github",
+    "id": "1431566751"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-efile-mock",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "websiteUrl": "https://efile.technology/docs"
+}

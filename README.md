@@ -55,7 +55,17 @@ Mock rejection triggers: any validation error (codes carried into the ack), EIN 
 
 Totals you state under `stated` are cross-checked against recomputed values (more than $1.00 off is an error, up to $1.00 a rounding warning). Example 941 input (fake values) is in `test/fixtures.ts`.
 
-## Run
+## Quick start (npm)
+
+Requires Node 22+.
+
+```bash
+claude mcp add efile-mock -- npx -y mcp-efile-mock
+```
+
+Or in any MCP client config: `{"command": "npx", "args": ["-y", "mcp-efile-mock"]}`.
+
+## Run from source
 
 Requires Node 22+.
 
@@ -86,7 +96,7 @@ Other MCP clients can launch the same command over stdio.
 
 ## Package contents and IRS reference files
 
-IRS reference documents (Pubs 4163 and 4164 and the TY2026 forms lists) were used while building the mock. They are **not included in this repository**; get them from irs.gov. Some rule codes in `src/rules.ts` cite Pub 4164 and the rest are labeled illustrative. The package is marked `"private": true` so an accidental `npm publish` fails; remove that line deliberately when you are ready to release.
+IRS reference documents (Pubs 4163 and 4164 and the TY2026 forms lists) were used while building the mock. They are **not included in this repository**; get them from irs.gov. Some rule codes in `src/rules.ts` cite Pub 4164 and the rest are labeled illustrative.
 
 ## Layout
 
