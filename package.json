@@ -6,7 +6,7 @@
   "author": "Terragroupe, LLC",
   "repository": {
     "type": "git",
-    "url": "https://github.com/b33-steve/efile-mcp-mock.git"
+    "url": "git+https://github.com/b33-steve/efile-mcp-mock.git"
   },
   "homepage": "https://efile.technology/docs",
   "bugs": {

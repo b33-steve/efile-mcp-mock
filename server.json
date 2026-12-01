@@ -10,9 +10,9 @@
   "version": "0.2.0",
   "packages": [
     {
-      "registryType": "npm",
-      "identifier": "mcp-efile-mock",
-      "version": "0.2.0",
+      "registryType": "mcpb",
+      "identifier": "https://github.com/b33-steve/efile-mcp-mock/releases/download/v0.2.0/efile-mcp-mock-0.2.0.mcpb",
+      "fileSha256": "a290f90a4057de2bc52a81640b6b4cabfdb75805913022c6b72467e534d8589e",
       "transport": {
         "type": "stdio"
       }
