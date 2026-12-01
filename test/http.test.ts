@@ -104,7 +104,7 @@ describe("CL-198 extension labels", () => {
 });
 
 describe("hosted mock never writes request contents to logs", () => {
-  it("prints nothing to the console for malformed, invalid or refused requests", async () => {
+  it("prints nothing to the console for successful, malformed, invalid or refused requests", async () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
     const marker = "SENTINEL-7781-not-for-logs";
     try {
@@ -115,6 +115,21 @@ describe("hosted mock never writes request contents to logs", () => {
       await post({ id: 5, nonsense: marker });
       await post({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "validate_return", arguments: { formType: "941", data: { note: `${marker} 123-45-6789` } } } });
       await post({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "get_acknowledgement", arguments: { submissionId: marker } } });
+      // Successful calls too (CL-198 addendum 3): the full happy path must print nothing.
+      const { base4868 } = await import("./fixtures.js");
+      await post({ jsonrpc: "2.0", id: 8, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: marker, version: "1" } } });
+      await post({ jsonrpc: "2.0", id: 9, method: "tools/list" });
+      await call("list_supported_forms", {});
+      for (const [ft, data] of [["941", base941()], ["4868", base4868()]] as const) {
+        const v = await call("validate_return", { formType: ft, data });
+        expect(v.isError).toBe(false);
+        const b = await call("build_return_xml", { formType: ft, data });
+        expect(b.isError).toBe(false);
+        const sub = await call("mock_submit_return", { formType: ft, data });
+        expect(sub.body.submissionId).toMatch(/^\d{20}$/);
+        await call("get_acknowledgement", { submissionId: sub.body.submissionId });
+        await call("get_acknowledgement", { submissionId: sub.body.submissionId, format: "xml" });
+      }
       for (const s of spies) expect(s).not.toHaveBeenCalled();
     } finally {
       for (const s of spies) s.mockRestore();
