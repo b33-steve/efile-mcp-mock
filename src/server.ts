@@ -15,6 +15,12 @@ const data = z
   .record(z.string(), z.unknown())
   .describe("Return data as a JSON object using the field names shown by list_supported_forms. Unknown fields are rejected. Use fake values only: EINs start with 00 (e.g. 00-0000000), SSNs look like 000-00-0000.");
 
+/** CL-198: extension forms must say plainly that nothing was filed and no extension was obtained. */
+const EXTENSION_FORMS = new Set(["4868", "7004"]);
+const EXTENSION_NOTICE = "MOCK: nothing was filed with the IRS and no extension was obtained.";
+const extNotice = (ft: string | undefined) => (ft && EXTENSION_FORMS.has(ft) ? { extensionNotice: EXTENSION_NOTICE } : {});
+const MOCK_PREFIX = "MOCK (does not file with the IRS). ";
+
 const json = (obj: unknown, isError = false) => ({
   content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }],
   ...(isError ? { isError: true } : {}),
@@ -34,7 +40,7 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted copy of the mock: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Submissions are kept only briefly in memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again. Nothing is logged or stored.";
+  " This is the public hosted copy of the mock: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Mock submissions are kept only in temporary server memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
@@ -61,6 +67,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         openWorldHint: false,
       },
       description:
+MOCK_PREFIX +
         "List the form types this mock can validate, build and submit, with each form's top-level input fields (name and whether required), the optional `header` block fields, and which forms are planned or not available. Call this first. Read-only; no side effects.",
       inputSchema: {},
     },
@@ -91,6 +98,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         openWorldHint: false,
       },
       description:
+MOCK_PREFIX +
         "Check return JSON without submitting anything: input shape, line math recomputed from the inputs, deposit/liability checks, header and EIN rules. Returns `valid`, `errors` and `warnings` (each with a code, a JSON path, a message and a `basis`), `computed` totals, and `xsd` status. Read-only; stores nothing.",
       inputSchema: { formType, data },
     },
@@ -100,7 +108,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
       const xsd = xml ? await validateAgainstXsd(ft, xml) : notChecked();
       // XSD errors are real schema errors: surface them in errors and flip validity.
       const errors = [...validation.errors, ...xsd.errors.map((e) => ({ code: "XSD", path: e.line ? `xml:line ${e.line}` : "xml", message: e.message, basis: "IRS XSD" }))];
-      return json({ notice: MOCK_NOTICE, formType: ft, ...validation, valid: validation.valid && xsd.status !== "invalid", errors, xsd });
+      return json({ notice: MOCK_NOTICE, ...extNotice(ft), formType: ft, ...validation, valid: validation.valid && xsd.status !== "invalid", errors, xsd });
     },
   );
 
@@ -116,13 +124,14 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         openWorldHint: false,
       },
       description:
+MOCK_PREFIX +
         "Validate the return and convert it to illustrative MeF-style XML. The XML uses hand-modeled element names in a mock namespace and will not pass the real IRS schema. `xsd.status` is 'valid' or 'invalid' only if IRS XSDs are installed locally; 'not_available' means the XML was NOT schema-validated. Returns xml: null with the validation result if the input is invalid. Read-only.",
       inputSchema: { formType, data },
     },
     async ({ formType: ft, data: d }) => {
       const { xml, validation } = buildReturnXml(ft, d);
-      if (xml === null) return json({ notice: MOCK_NOTICE, xml: null, validation }, true);
-      return json({ notice: MOCK_NOTICE, xml, validation, xsd: await validateAgainstXsd(ft, xml) });
+      if (xml === null) return json({ notice: MOCK_NOTICE, ...extNotice(ft), xml: null, validation }, true);
+      return json({ notice: MOCK_NOTICE, ...extNotice(ft), xml, validation, xsd: await validateAgainstXsd(ft, xml) });
     },
   );
 
@@ -138,6 +147,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         openWorldHint: false,
       },
       description:
+MOCK_PREFIX +
         "Submit a return to the in-memory mock MeF (nothing leaves this process, nothing is persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
       inputSchema: {
         formType,
@@ -149,7 +159,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
       const form = getForm(ft);
       const { xml, validation } = buildReturnXml(ft, d);
       if (!form || xml === null) {
-        return json({ notice: MOCK_NOTICE, submitted: false, reason: "Return failed schema validation; nothing transmitted", validation }, true);
+        return json({ notice: MOCK_NOTICE, ...extNotice(ft), submitted: false, reason: "Return failed schema validation; nothing transmitted", validation }, true);
       }
       const parsed = form.schema.parse(d);
       const res = mef.submit({
@@ -161,7 +171,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         forceReject,
         header: (parsed as { header?: Header }).header,
       });
-      return json({ notice: MOCK_NOTICE, submitted: true, ...res, next: "Call get_acknowledgement with this submissionId" });
+      return json({ notice: MOCK_NOTICE, ...extNotice(ft), submitted: true, ...res, next: "Call get_acknowledgement with this submissionId" });
     },
   );
 
@@ -177,6 +187,7 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
         openWorldHint: false,
       },
       description:
+MOCK_PREFIX +
         "Fetch the mock result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this mock the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {
         submissionId: z.string().regex(/^\d{20}$/, "20-digit submission ID"),
@@ -187,11 +198,11 @@ export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions =
       if (format === "xml") {
         const xml = mef.getAcknowledgementXml(submissionId);
         if (!xml) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
-        return json({ notice: MOCK_NOTICE, xml });
+        return json({ notice: MOCK_NOTICE, ...extNotice(mef.getFormType(submissionId)), xml });
       }
       const ack = mef.getAcknowledgement(submissionId);
       if (!ack) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
-      return json({ notice: MOCK_NOTICE, ...ack });
+      return json({ notice: MOCK_NOTICE, ...extNotice(mef.getFormType(submissionId)), ...ack });
     },
   );
 

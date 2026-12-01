@@ -176,7 +176,7 @@ export const form7004: FormDef<Data7004> = {
   title: "Application for Automatic Extension of Time To File Certain Business Returns",
   period: "extension",
   family: "7004",
-  description: "Business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available in this mock).",
+  description: "MOCK model of a business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available in this mock). Nothing is filed and no extension is obtained.",
   schema: schema7004,
   check: check7004,
   toXml: xml7004,

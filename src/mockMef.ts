@@ -176,6 +176,11 @@ export class MockMef {
     return { submissionId, status: "Received", receivedAt: at.toISOString(), transmission };
   }
 
+  /** Form type of a stored submission, if it is still in memory. */
+  getFormType(submissionId: string): string | undefined {
+    return this.records.get(submissionId)?.submission.formType;
+  }
+
   getAcknowledgement(submissionId: string): Acknowledgement | undefined {
     const r = this.records.get(submissionId);
     if (!r) return undefined;

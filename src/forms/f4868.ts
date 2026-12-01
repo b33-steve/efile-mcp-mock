@@ -153,7 +153,7 @@ export const form4868: FormDef<Data4868> = {
   period: "extension",
   family: "1040-ext",
   idKind: "SSN",
-  description: "Individual extension request with optional payment (identifier is a FAKE SSN; signature only when paying).",
+  description: "MOCK model of an individual extension request with optional payment fields (identifier is a FAKE SSN; signature only when paying). Nothing is filed and no extension is obtained.",
   schema: schema4868,
   check: check4868,
   toXml: xml4868,
