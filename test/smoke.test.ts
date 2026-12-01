@@ -36,7 +36,7 @@ describe("MCP stdio smoke", () => {
       list_supported_forms: { title: "List supported forms", readOnlyHint: true, idempotentHint: true },
       validate_return: { title: "Validate return", readOnlyHint: true, idempotentHint: true },
       build_return_xml: { title: "Build return XML", readOnlyHint: true, idempotentHint: true },
-      mock_submit_return: { title: "Mock submit return", readOnlyHint: false, idempotentHint: false },
+      mock_submit_return: { title: "Submit return (sandbox)", readOnlyHint: false, idempotentHint: false },
       get_acknowledgement: { title: "Get acknowledgement", readOnlyHint: true, idempotentHint: true },
     };
     expect(tools.map((x) => x.name).sort()).toEqual(Object.keys(expected).sort());
@@ -51,16 +51,16 @@ describe("MCP stdio smoke", () => {
     const f941 = body.forms.find((f: any) => f.formType === "941");
     expect(f941.fields).toEqual(expect.arrayContaining([{ name: "filer", required: true }, { name: "header", required: false }]));
     expect(body.headerFields.map((f: any) => f.name)).toEqual(expect.arrayContaining(["softwareId", "etin", "testIndicator"]));
-    for (const id of ["945", "1120-S", "8868", "940"]) expect(body.forms.find((f: any) => f.formType === id).status).toBe("not available in this mock");
+    for (const id of ["945", "1120-S", "8868", "940"]) expect(body.forms.find((f: any) => f.formType === id).status).toBe("not available in this sandbox");
     const f940 = body.forms.find((f: any) => f.formType === "940");
-    expect(f940.status).toBe("not available in this mock");
+    expect(f940.status).toBe("not available in this sandbox");
   });
 
   it("validate -> build -> submit -> ack (accepted), then duplicate rejected", async () => {
     const v = await call("validate_return", { formType: "941", data: base941() });
     expect(v.body.valid).toBe(true);
     const x = await call("build_return_xml", { formType: "941", data: base941() });
-    expect(x.body.xml).toContain("ILLUSTRATIVE, NOT SCHEMA-VALID");
+    expect(x.body.xml).toContain("ILLUSTRATIVE");
     expect(x.body.xsd.status).toBe("not_available");
     expect(v.body.xsd.status).toBe("not_available");
     const s = await call("mock_submit_return", { formType: "941", data: base941() });

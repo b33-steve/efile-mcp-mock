@@ -67,7 +67,7 @@ export function checkHeader(ctx: HeaderContext, header: Header | undefined, erro
   if (ctx.idKind === "EIN") {
     const prefix = ctx.id.slice(0, 2);
     if (!production && prefix !== "00") {
-      errors.push(err("R0000-148", "filer.ein", "Test transmissions require an EIN beginning with 00 (mock rule; code is illustrative here, sourced from Pub 5078 which is not in schemas/)"));
+      errors.push(err("R0000-148", "filer.ein", "Test transmissions require an EIN beginning with 00 (sandbox rule; code is illustrative here, sourced from Pub 5078 which is not in schemas/)"));
     }
     if (production && prefix === "00") {
       errors.push(err("HDR-011", "filer.ein", "EINs beginning 00 are test-only values and cannot be used with the production indicator (illustrative)"));
@@ -92,7 +92,7 @@ export function checkHeader(ctx: HeaderContext, header: Header | undefined, erro
     errors.push(err("HDR-002", "header.softwareId", "94x Annual Software IDs have the form YY88NNNN (Pub 5078; illustrative)"));
   }
   if (production) {
-    warnings.push(err("HDR-W10", "header.testIndicator", "Production indicator is simulated only: this mock never transmits anything. A production submission also needs a Software ID that passed testing (R0000-904-03)"));
+    warnings.push(err("HDR-W10", "header.testIndicator", "Production indicator is simulated only: this sandbox never transmits anything. A production submission also needs a Software ID that passed testing (R0000-904-03)"));
   }
 
   const sig = header.signatureOption;

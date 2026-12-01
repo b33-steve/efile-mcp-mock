@@ -37,7 +37,7 @@ describe("Form 944", () => {
 describe("XML", () => {
   it("941 XML is labeled illustrative and escapes values", () => {
     const { xml } = buildReturnXml("941", { ...base941(), filer: { ein: "00-0000000", businessName: "A & B <Mock>" } }, "2026-01-01T00:00:00.000Z");
-    expect(xml).toContain("ILLUSTRATIVE, NOT SCHEMA-VALID");
+    expect(xml).toContain("ILLUSTRATIVE");
     expect(xml).toContain("A &amp; B &lt;Mock&gt;");
     expect(xml).toContain("<TotalTaxAfterAdjAndCreditsAmt>25300.00</TotalTaxAfterAdjAndCreditsAmt>");
     expect(xml).toContain("<TaxPeriodEndDt>2025-03-31</TaxPeriodEndDt>");

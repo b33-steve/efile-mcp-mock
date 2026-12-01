@@ -46,10 +46,10 @@ export function validateReturn(formType: string, data: unknown): ValidationResul
   const header = (parsed.data as { header?: Header }).header;
   checkHeader({ family: form.family, taxYear: ident.taxYear, id: ident.ein, idKind }, header, errors, warnings);
   if (idKind === "EIN" && !ident.ein.startsWith("00-") && ident.ein !== "99-9999999") {
-    warnings.push(err("MOCK-W01", "filer.ein", "This is a mock-only prototype: use obviously fake test EINs (00-0000000), never real taxpayer identifiers"));
+    warnings.push(err("MOCK-W01", "filer.ein", "This is a sandbox-only prototype: use obviously fake test EINs (00-0000000), never real taxpayer identifiers"));
   }
   if (idKind === "SSN" && ident.ein !== "000-00-0000") {
-    warnings.push(err("MOCK-W02", "taxpayer.ssn", "This is a mock-only prototype: use obviously fake SSNs (000-00-0000), never real taxpayer identifiers"));
+    warnings.push(err("MOCK-W02", "taxpayer.ssn", "This is a sandbox-only prototype: use obviously fake SSNs (000-00-0000), never real taxpayer identifiers"));
   }
   return { valid: errors.length === 0, errors, warnings, computed };
 }

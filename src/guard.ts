@@ -65,4 +65,4 @@ export function findRealIdentifier(input: unknown, path = "arguments", key = "",
 }
 
 export const GUARD_MESSAGE =
-  "The hosted mock accepts test identifiers only, and this request contains what looks like a real one. Use EINs starting 00 (e.g. 00-0000000), SSNs starting 000 (e.g. 000-00-0000), routing number 000000000 and bank account 0000. Never send real taxpayer data. This request was not processed or saved.";
+  "The hosted sandbox accepts test identifiers only, and this request contains what looks like a real one. Use EINs starting 00 (e.g. 00-0000000), SSNs starting 000 (e.g. 000-00-0000), routing number 000000000 and bank account 0000. Never send real taxpayer data. This request was not processed or saved.";

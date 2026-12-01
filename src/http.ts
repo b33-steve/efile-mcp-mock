@@ -27,12 +27,12 @@ const rpcError = (code: number, message: string, status: number, id: unknown = n
 
 export async function handleMcpRequest(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  if (req.method !== "POST") return rpcError(-32000, "Method not allowed. This stateless mock server accepts POST only.", 405);
+  if (req.method !== "POST") return rpcError(-32000, "Method not allowed. This stateless sandbox server accepts POST only.", 405);
 
   const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) return rpcError(-32600, "Request too large for the hosted mock (256 KB max).", 413);
+  if (declared > MAX_BODY_BYTES) return rpcError(-32600, "Request too large for the hosted sandbox (256 KB max).", 413);
   const text = await req.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return rpcError(-32600, "Request too large for the hosted mock (256 KB max).", 413);
+  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return rpcError(-32600, "Request too large for the hosted sandbox (256 KB max).", 413);
 
   let parsed: unknown;
   try {
@@ -40,7 +40,7 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   } catch {
     return rpcError(-32700, "Parse error", 400);
   }
-  if (Array.isArray(parsed)) return rpcError(-32600, "Batch requests are not supported by the hosted mock.", 400);
+  if (Array.isArray(parsed)) return rpcError(-32600, "Batch requests are not supported by the hosted sandbox.", 400);
 
   const msg = parsed as { method?: unknown; id?: unknown; params?: { arguments?: unknown } };
   if (msg.method === "tools/call") {

@@ -5,7 +5,7 @@
  * Due-date logic is derived from the public IRS "Form 7004 Due Dates" chart stored in
  * server/schemas/ty2026-7004-due-dates/: weekend rollover only (federal holidays NOT modeled), and special
  * cases (1120-F boxes 2/4, the 1120 June-30 fiscal year, 1065 section 1.6081-5 cases) are NOT modeled.
- * Form 1120-S and Form 8868 are "not available in this mock": 7004 requests for 1120-S are refused.
+ * Form 1120-S and Form 8868 are "not available in this sandbox": 7004 requests for 1120-S are refused.
  * Rule codes F7004-nnn are ILLUSTRATIVE. XML is ILLUSTRATIVE, NOT SCHEMA-VALID.
  */
 import { z } from "zod";
@@ -35,7 +35,7 @@ const RULES: Record<(typeof RETURN_TYPES_7004)[number], { dueMonths: number; cal
 
 const returnType = z.string().superRefine((v, ctx) => {
   if ((UNAVAILABLE_7004 as readonly string[]).includes(v)) {
-    ctx.addIssue({ code: "custom", message: `${v} is not available in this mock; it will not build an extension for it` });
+    ctx.addIssue({ code: "custom", message: `${v} is not available in this sandbox; it will not build an extension for it` });
   } else if (!(RETURN_TYPES_7004 as readonly string[]).includes(v)) {
     ctx.addIssue({ code: "custom", message: `Unsupported return type '${v}'. Supported: ${RETURN_TYPES_7004.join(", ")}` });
   }
@@ -126,7 +126,7 @@ function check7004(d: Data7004, errors: Issue[], warnings: Issue[]): Record<stri
   }
   if (paid === 0 && d.header?.signatureOption) warnings.push(err("F7004-W09", "header.signatureOption", "No signature is needed on an extension with no payment"));
   if (paid > balanceDue) warnings.push(err("F7004-W10", "amountPaid", `Amount paid (${fmt(paid)}) exceeds balance due (${fmt(balanceDue)})`));
-  if (balanceDue > paid) warnings.push(err("F7004-W11", "amountPaid", `MOCK check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 7004 extends the time to file, not the time to pay.`));
+  if (balanceDue > paid) warnings.push(err("F7004-W11", "amountPaid", `Sandbox check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 7004 extends the time to file, not the time to pay.`));
   const dues = dueDates7004(d);
   return {
     tentativeTotalTax: fromCents(tax),
@@ -176,7 +176,7 @@ export const form7004: FormDef<Data7004> = {
   title: "Application for Automatic Extension of Time To File Certain Business Returns",
   period: "extension",
   family: "7004",
-  description: "MOCK model of a business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available in this mock). Nothing is filed and no extension is obtained.",
+  description: "Sandbox model of a business extension request for 1041, 1042, 1065, 1066, 1120, 1120-F, 706-GS(T), 8804, 3520-A (1120-S is not available in the sandbox). Nothing is filed and no extension is obtained.",
   schema: schema7004,
   check: check7004,
   toXml: xml7004,

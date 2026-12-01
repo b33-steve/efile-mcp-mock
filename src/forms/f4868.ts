@@ -102,7 +102,7 @@ function check4868(d: Data4868, errors: Issue[], warnings: Issue[]): Record<stri
     warnings.push(err("F4868-W07", "header.signatureOption", "No signature is needed on an extension with no payment"));
   }
   if (paid > balanceDue) warnings.push(err("F4868-W08", "amountPaidWithExtension", `Amount paid (${fmt(paid)}) exceeds the balance due on line 6 (${fmt(balanceDue)})`));
-  if (balanceDue > paid) warnings.push(err("F4868-W09", "amountPaidWithExtension", `MOCK check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 4868 extends the time to file, not the time to pay.`));
+  if (balanceDue > paid) warnings.push(err("F4868-W09", "amountPaidWithExtension", `Sandbox check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 4868 extends the time to file, not the time to pay.`));
   if (d.nonresidentNoWithholding && d.outOfCountry) warnings.push(err("F4868-W10", "outOfCountry", "Both out-of-country and 1040-NR no-withholding boxes are set; check which applies"));
   return {
     line4_estimatedTaxLiability: fromCents(est),
@@ -153,7 +153,7 @@ export const form4868: FormDef<Data4868> = {
   period: "extension",
   family: "1040-ext",
   idKind: "SSN",
-  description: "MOCK model of an individual extension request with optional payment fields (identifier is a FAKE SSN; signature only when paying). Nothing is filed and no extension is obtained.",
+  description: "Sandbox model of an individual extension request with optional payment fields (identifier is a FAKE SSN; signature only when paying). Nothing is filed and no extension is obtained.",
   schema: schema4868,
   check: check4868,
   toXml: xml4868,

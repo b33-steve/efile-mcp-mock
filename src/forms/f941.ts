@@ -212,7 +212,7 @@ function check941(d: Data941, errors: Issue[], warnings: Issue[]): Record<string
       if (seen.has(x.ein)) errors.push(err("F941-051", `scheduleR.clients.${i}.ein`, `Client EIN ${x.ein} appears more than once`));
       seen.add(x.ein);
       if (x.ein === d.filer.ein) errors.push(err("F941-052", `scheduleR.clients.${i}.ein`, "A client EIN cannot equal the filer EIN"));
-      if (!x.ein.startsWith("00-")) warnings.push(err("F941-W53", `scheduleR.clients.${i}.ein`, "Client EIN does not begin 00; use fake test EINs in this mock"));
+      if (!x.ein.startsWith("00-")) warnings.push(err("F941-W53", `scheduleR.clients.${i}.ein`, "Client EIN does not begin 00; use fake test EINs in this sandbox"));
     });
   }
   if (c.line12 >= 10_000_000) {

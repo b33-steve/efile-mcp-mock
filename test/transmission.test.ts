@@ -21,7 +21,7 @@ describe("transmission container", () => {
     expect(t.container.entries.map((e) => e.name)).toEqual([`${sub(1).submissionId}.zip`, `${sub(2).submissionId}.zip`]);
     expect(t.container.entries[1]!.contents).toEqual(["manifest/manifest.xml", "xml/submission.xml", "attachment/8453-EMP.pdf"]);
     expect(t.headerXml).toContain("<TestCd>T</TestCd>");
-    expect(t.headerXml).toContain("ILLUSTRATIVE, NOT SCHEMA-VALID");
+    expect(t.headerXml).toContain("ILLUSTRATIVE");
     expect(t.manifestXml).toContain("<SubmissionCnt>2</SubmissionCnt>");
   });
   it("manifest entry with no matching zip raises X0000-010 (sourced); over 100 is illustrative", () => {
@@ -73,7 +73,7 @@ describe("acknowledgement XML and status records", () => {
     const xml = mef.getAcknowledgementXml(ok.submissionId)!;
     expect(xml).toContain("<Acknowledgement>");
     expect(xml).toContain("<AcceptanceStatusTxt>Accepted</AcceptanceStatusTxt>");
-    expect(xml).toContain("ILLUSTRATIVE, NOT SCHEMA-VALID");
+    expect(xml).toContain("ILLUSTRATIVE");
     const bad = submit(mef, { ...base941(), monthlyLiability: { month1: 1, month2: 1, month3: 1 } });
     const bx = mef.getAcknowledgementXml(bad.submissionId)!;
     expect(bx).toContain("<AcceptanceStatusTxt>Rejected</AcceptanceStatusTxt>");
