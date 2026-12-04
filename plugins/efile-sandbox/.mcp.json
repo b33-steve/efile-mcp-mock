@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "efile-sandbox": { "command": "npx", "args": ["-y", "mcp-efile-mock@0.2.0"] }
+  }
+}

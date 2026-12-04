@@ -1,0 +1,9 @@
+{
+  "name": "efile-sandbox",
+  "version": "0.1.0",
+  "description": "Sandbox: test data only; nothing is sent to the IRS. A skill and the mcp-efile-mock server for practicing e-file workflows for Forms 941, 941-X, 944 and 7004.",
+  "author": { "name": "Terragroupe, LLC" },
+  "homepage": "https://efile.technology/docs/start",
+  "repository": "https://github.com/b33-steve/efile-mcp-mock",
+  "license": "MIT"
+}
