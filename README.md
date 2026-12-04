@@ -67,6 +67,15 @@ Requires Node 22+.
 
 Listed in the official MCP Registry as `io.github.b33-steve/efile-mcp-mock`.
 
+## Claude Code plugin (skill and server)
+
+Sandbox: test data only; nothing is sent to the IRS. Installs the `efile-sandbox` skill and this server (needs Node 22+):
+
+```bash
+claude plugin marketplace add b33-steve/efile-mcp-mock
+claude plugin install efile-sandbox@efile-technology
+```
+
 ## Hosted copy (no install)
 
 A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTTP, no sign-in, no API key). For example: `claude mcp add --transport http efile-mock https://mcp.efile.technology/mcp`.

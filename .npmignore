@@ -15,3 +15,7 @@ api/
 public/
 vercel.json
 .vercel/
+
+# Claude Code plugin files (not part of the npm package)
+.claude-plugin/
+plugins/

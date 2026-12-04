@@ -1,0 +1,12 @@
+{
+  "name": "efile-technology",
+  "owner": { "name": "Terragroupe, LLC" },
+  "description": "Sandbox tools from efile.technology. Test data only; nothing is sent to the IRS.",
+  "plugins": [
+    {
+      "name": "efile-sandbox",
+      "source": "./plugins/efile-sandbox",
+      "description": "Sandbox: test data only; nothing is sent to the IRS. Practice e-file workflows for Forms 941, 941-X, 944 and 7004."
+    }
+  ]
+}
