@@ -92,7 +92,7 @@ function check4868(d: Data4868, errors: Issue[], warnings: Issue[]): Record<stri
   }
   const dues = dueDates4868(d);
   if (d.payment?.requestedPaymentDate && d.payment.requestedPaymentDate > dues.original) {
-    warnings.push(err("F4868-W06", "payment.requestedPaymentDate", `Payment date is after the regular due date ${dues.original}; interest and penalties may apply`));
+    warnings.push(err("F4868-W06", "payment.requestedPaymentDate", `Payment date is after the regular due date ${dues.original}; the Instructions for Form 4868 describe interest and penalties for tax paid after the regular due date`));
   }
   // Signature only with payment (maintainer notes; illustrative).
   if (paid > 0 && d.payment?.method === "achDebit" && !d.header?.signatureOption && !d.header?.achDebitAgreement) {
@@ -103,7 +103,7 @@ function check4868(d: Data4868, errors: Issue[], warnings: Issue[]): Record<stri
   }
   if (paid > balanceDue) warnings.push(err("F4868-W08", "amountPaidWithExtension", `Amount paid (${fmt(paid)}) exceeds the balance due on line 6 (${fmt(balanceDue)})`));
   if (balanceDue > paid) warnings.push(err("F4868-W09", "amountPaidWithExtension", `Sandbox check: balance due of ${fmt(balanceDue - paid)} is unpaid. Form 4868 extends the time to file, not the time to pay.`));
-  if (d.nonresidentNoWithholding && d.outOfCountry) warnings.push(err("F4868-W10", "outOfCountry", "Both out-of-country and 1040-NR no-withholding boxes are set; check which applies"));
+  if (d.nonresidentNoWithholding && d.outOfCountry) warnings.push(err("F4868-W10", "outOfCountry", "Both the out-of-country and the 1040-NR no-withholding boxes are set"));
   return {
     line4_estimatedTaxLiability: fromCents(est),
     line5_totalPayments: fromCents(pay),

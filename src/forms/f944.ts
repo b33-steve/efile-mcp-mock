@@ -85,10 +85,10 @@ function check944(d: Data944, errors: Issue[], warnings: Issue[]): Record<string
     }
   }
   if (c.afterCredits > 100_000) {
-    warnings.push(err("F944-W01", "totalAfterCredits", "Form 944 is generally for employers whose annual liability is $1,000 or less and who were notified by the IRS; confirm eligibility (consider Form 941)"));
+    warnings.push(err("F944-W01", "totalAfterCredits", "Total tax after credits is more than $1,000. Form 944 is generally for employers whose annual liability is $1,000 or less and who were notified by the IRS to file it (Instructions for Form 944, \"Requesting To File Form 944 Instead of Forms 941\"). This advisory does not block submission"));
   }
   if (d.irsNotifiedToFile944 === false) {
-    errors.push(err("F944-051", "irsNotifiedToFile944", "Form 944 may only be filed by employers the IRS notified to file it; use Form 941"));
+    errors.push(err("F944-051", "irsNotifiedToFile944", "irsNotifiedToFile944 is false. Form 944 may only be filed by employers the IRS notified to file it (Instructions for Form 944; Instructions for Form 941, \"Requesting To File Forms 941 Instead of Form 944\")"));
   }
   if (d.depositSchedule === "semiweekly") {
     if (!d.liabilitySchedule945A) errors.push(err("F944-033", "liabilitySchedule945A", "Semiweekly depositors must provide the daily liability schedule (Form 945-A style)"));

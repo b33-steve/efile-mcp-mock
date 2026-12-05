@@ -71,7 +71,7 @@ function check941X(d: Data941X, errors: Issue[], warnings: Issue[]): Record<stri
     errors.push(err("F941X-001", "(return)", "No row shows a difference between corrected and previously reported amounts; nothing to correct"));
   }
   if (d.processType === "claim" && c.total > 0) {
-    errors.push(err("F941X-002", "processType", "The claim process is only for overreported tax; this correction increases tax, so use the adjustment process"));
+    errors.push(err("F941X-002", "processType", "The claim process is for overreported tax; this correction increases tax (the correction total is more than zero). The Instructions for Form 941-X (\"Overview of the Process\") describe the claim process as an option for overreported tax"));
   }
   if (d.processType === "claim" && c.total < 0 && !d.claimCertification) {
     errors.push(err("F941X-003", "claimCertification", "A claim for refund needs a certification choice"));
@@ -86,13 +86,13 @@ function check941X(d: Data941X, errors: Issue[], warnings: Issue[]): Record<stri
     warnings.push(err("F941X-W04", "dateDiscovered", "dateDiscovered is only needed when tax is underreported"));
   }
   if (diff(d.wages) < 0 && diff(d.fitWithheld) > 0) {
-    warnings.push(err("F941X-W05", "fitWithheld", "Withholding goes up while total wages goes down; double-check the rows"));
+    warnings.push(err("F941X-W05", "fitWithheld", "Withholding increases while total wages decrease in the same correction"));
   }
   if (d.fitWithheld && d.wages && d.fitWithheld.corrected > d.wages.corrected) {
     errors.push(err("F941X-005", "fitWithheld", "Corrected income tax withheld exceeds corrected total wages"));
   }
   if (d.processType === "adjustment" && c.total < 0) {
-    warnings.push(err("F941X-W06", "processType", "Overreported tax under the adjustment process is credited to the next return, not refunded; use claim to request a refund"));
+    warnings.push(err("F941X-W06", "processType", "Under the adjustment process, overreported tax is applied as a credit to Form 941 for the quarter in which Form 941-X is filed; under the claim process, a refund or abatement is requested (Instructions for Form 941-X, \"Overview of the Process\")"));
   }
   checkRefund(errors, warnings, "F941X", d.processType === "claim" ? c.refundDue : 0, d.refund);
 

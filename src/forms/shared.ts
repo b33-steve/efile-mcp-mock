@@ -132,7 +132,7 @@ export function check8974(
   const limit = mulRate(toCents(wages.ssWages + wages.ssTips), 0.062) + mulRate(toCents(wages.medicareWages), 0.0145);
   if (amt > limit) errors.push(err(`${prefix}-043`, "form8974.creditAmount", `Credit exceeds the employer share of social security and Medicare tax for the period (${fmt(limit)}) (simplified limit)`));
   if (amt > 50_000_000) errors.push(err(`${prefix}-044`, "form8974.creditAmount", "Credit exceeds the $500,000 annual cap"));
-  else if (amt > 25_000_000) warnings.push(err(`${prefix}-W45`, "form8974.creditAmount", "Credit above $250,000 only applies against the employer Medicare tax; confirm eligibility"));
+  else if (amt > 25_000_000) warnings.push(err(`${prefix}-W45`, "form8974.creditAmount", "Credit above $250,000 only applies against the employer Medicare tax (Instructions for Form 8974)"));
 }
 
 export const thirdPartyDesigneeSchema = z

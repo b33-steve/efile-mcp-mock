@@ -76,9 +76,52 @@ describe("Form 941 math", () => {
     expect(validateReturn("941", { ...base, scheduleBTotal: 25300 }).valid).toBe(true);
   });
 
-  it("lessThan2500 schedule not allowed when liability >= $2,500", () => {
-    const r = validateReturn("941", { ...base941(), depositSchedule: "lessThan2500" });
-    expect(codes(r.errors)).toContain("F941-030");
+  describe("lessThan2500 deposit schedule (line 16) vs line 12", () => {
+    // The Instructions for Form 941 (line 16) allow the box when line 12 is under $2,500 on this return OR on the prior quarter's
+    // return. The input has no prior-quarter figure, so a current line 12 of $2,500 or more is an advisory, never an error.
+    const atLine12 = (amount: number) => ({
+      ...base941(),
+      wages: amount,
+      fitWithheld: amount,
+      ssWages: 0,
+      medicareWages: 0,
+      totalDeposits: amount,
+      depositSchedule: "lessThan2500",
+      monthlyLiability: undefined,
+    });
+
+    it("line 12 of $2,500 or more is not an error (the prior quarter may qualify) and carries a neutral advisory", () => {
+      const r = validateReturn("941", { ...base941(), depositSchedule: "lessThan2500" });
+      expect(codes(r.errors)).not.toContain("F941-030");
+      expect(codes(r.warnings)).toContain("F941-W31");
+      const w = r.warnings.find((x) => x.code === "F941-W31")!;
+      expect(w.message).toMatch(/this return or on the prior quarter's return/);
+      expect(w.message).toMatch(/\$100,000 next-day/);
+      expect(w.message).not.toMatch(/\buse\b|should|consider|suggest/i);
+    });
+
+    it("boundary: $2,499.99 gives neither the advisory nor an error", () => {
+      const r = validateReturn("941", atLine12(2499.99));
+      expect(r.computed?.line12_totalAfterCredits).toBe(2499.99);
+      expect(codes(r.errors)).not.toContain("F941-030");
+      expect(codes(r.warnings)).not.toContain("F941-W31");
+    });
+
+    it("boundary: $2,500.00 gives the advisory and no error", () => {
+      const r = validateReturn("941", atLine12(2500));
+      expect(r.computed?.line12_totalAfterCredits).toBe(2500);
+      expect(codes(r.errors)).not.toContain("F941-030");
+      expect(codes(r.warnings)).toContain("F941-W31");
+    });
+
+    it("the advisory does not appear for the monthly or semiweekly schedules", () => {
+      expect(codes(validateReturn("941", base941()).warnings)).not.toContain("F941-W31");
+    });
+
+    it("Schedule B with the lessThan2500 schedule is still refused (F941-035)", () => {
+      const r = validateReturn("941", { ...atLine12(2499.99), scheduleB: { month1: [2499.99], month2: [], month3: [] } });
+      expect(codes(r.errors)).toContain("F941-035");
+    });
   });
 
   it("line 4 checkbox contradicts SS wages; FIT cannot exceed wages", () => {

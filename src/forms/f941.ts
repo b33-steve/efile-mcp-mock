@@ -118,7 +118,7 @@ function check941(d: Data941, errors: Issue[], warnings: Issue[]): Record<string
     errors.push(err("F941-003", "fitWithheld", "Federal income tax withheld exceeds total wages"));
   }
   if (d.ssWages + d.ssTips > 0 && d.ssWages + d.ssTips < d.medicareWages * 0.5 && d.medicareWages > 0) {
-    warnings.push(err("F941-W01", "ssWages", "Social security wages are far below Medicare wages; check the wage base cap"));
+    warnings.push(err("F941-W01", "ssWages", "Social security wages are far below Medicare wages; the social security wage base limit applies to social security wages and not to Medicare wages"));
   }
   if (d.ssWages > d.wages + 0.001 && d.wages > 0) {
     warnings.push(err("F941-W02", "ssWages", "Taxable social security wages exceed total wages (line 2)"));
@@ -141,7 +141,7 @@ function check941(d: Data941, errors: Issue[], warnings: Issue[]): Record<string
 
   // Deposits vs liability (line 12 vs line 13)
   if (c.balanceDue >= 250_000) {
-    warnings.push(err("F941-W10", "totalDeposits", `Deposits (${fmt(c.deposits)}) are below liability (${fmt(c.line12)}); balance due ${fmt(c.balanceDue)} on a liability of $2,500 or more suggests a possible failure-to-deposit penalty`));
+    warnings.push(err("F941-W10", "totalDeposits", `Deposits (${fmt(c.deposits)}) are below liability (${fmt(c.line12)}); line 14 shows a balance due of ${fmt(c.balanceDue)} and line 12 is $2,500 or more. The Instructions for Form 941 (Line 14, Balance Due) state that a balance due generally arises only when line 12 for the current or prior quarter is less than $2,500, and refer to section 11 of Pub. 15 for the deposit rules`));
   } else if (c.balanceDue > 0) {
     warnings.push(err("F941-W11", "totalDeposits", `Balance due of ${fmt(c.balanceDue)} (line 14) must be paid with the return`));
   }
@@ -150,8 +150,10 @@ function check941(d: Data941, errors: Issue[], warnings: Issue[]): Record<string
   }
 
   // Deposit schedule vs liability
+  // The input carries no prior-quarter figure, and the Instructions for Form 941 (line 16) allow the box on either condition, so a
+  // current line 12 of $2,500 or more is not refused. A neutral advisory states both conditions.
   if (d.depositSchedule === "lessThan2500" && c.line12 >= 250_000) {
-    errors.push(err("F941-030", "depositSchedule", "Line 12 is $2,500 or more, so the 'less than $2,500' schedule is not allowed; use monthly or semiweekly"));
+    warnings.push(err("F941-W31", "depositSchedule", `Line 12 is ${fmt(c.line12)}, which is $2,500 or more, and the 'less than $2,500' deposit schedule is selected. The Instructions for Form 941 (line 16) allow that box when line 12 is less than $2,500 on this return or on the prior quarter's return, and there was no $100,000 next-day deposit obligation in the current quarter. This return carries no prior-quarter figure, so only the current quarter is compared`));
   }
   if (d.depositSchedule === "monthly") {
     if (!d.monthlyLiability) {

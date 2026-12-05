@@ -83,11 +83,11 @@ describe("MCP stdio smoke", () => {
   });
 
   it("rejected return and error paths", async () => {
-    const bad = { ...base941(), filer: { ein: "00-0000000", businessName: "Other Mock Co" }, totalDeposits: 100, depositSchedule: "lessThan2500", monthlyLiability: undefined };
+    const bad = { ...base941(), filer: { ein: "00-0000000", businessName: "Other Mock Co" }, totalDeposits: 100, depositSchedule: "monthly", monthlyLiability: undefined };
     const s = await call("mock_submit_return", { formType: "941", data: bad });
     const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
     expect(a.body.status).toBe("Rejected");
-    expect(a.body.errors.map((e: any) => e.code)).toContain("F941-030");
+    expect(a.body.errors.map((e: any) => e.code)).toContain("F941-031");
 
     const unknown = await call("get_acknowledgement", { submissionId: "1".repeat(20) });
     expect(unknown.isError).toBe(true);
