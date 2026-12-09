@@ -383,6 +383,19 @@ describe("the written files follow the wording rules", () => {
   });
 });
 
+describe("the hosted page", () => {
+  const page = readFileSync(join(KIT, "..", "public", "index.html"), "utf8");
+  const sentence = "Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call";
+  it("describes the per-session memory in the wording counsel reviews", () => {
+    expect(page).toContain(`${sentence}.`);
+    expect(page).not.toMatch(/kept only in temporary server memory/);
+    expect(read("COUNSEL-STRINGS.md")).toContain(`${sentence}.`);
+  });
+  it("matches the repository README", () => {
+    expect(readFileSync(join(KIT, "..", "README.md"), "utf8")).toContain(sentence);
+  });
+});
+
 describe("the prompt files", () => {
   const files = ["claude-code.md", "claude-desktop.md", "codex.md"].map((n) => `prompts/${n}`);
   const blocks = (rel: string) => [...read(rel).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]!);

@@ -4,7 +4,7 @@ Test data only; nothing is sent to the IRS.
 
 This file lists every user-facing sentence in `README.md`, one per line, in reading order, grouped by the README heading it sits under. Code blocks are listed at the end because they hold commands and settings, not prose. The sentence text matches the README. If the README changes, regenerate this file. A test checks that no README sentence is missing here.
 
-The prompt files and `EXPECTED.md` are not listed here.
+The prompt files and `EXPECTED.md` are not listed here. One sentence from the hosted sandbox page, `public/index.html`, is listed in its own section at the end, because it uses the same wording as the repository `README.md`.
 
 ## Practitioner Agent Toolkit
 
@@ -153,3 +153,9 @@ Under "1. Connect" (bash):
 ```bash
 claude mcp add --transport http efile-sandbox https://mcp.efile.technology/mcp
 ```
+
+## Hosted sandbox page (public/index.html)
+
+This sentence replaces the earlier one about submissions being kept only in temporary server memory. It sits in the page's second bullet, after "Request contents are not logged." and before "For a stable session, run it locally."
+
+- Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call.

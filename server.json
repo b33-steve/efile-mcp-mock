@@ -7,7 +7,7 @@
     "source": "github",
     "id": "1431566751"
   },
-  "version": "0.2.3",
+  "version": "0.2.4",
   "packages": [
     {
       "registryType": "npm",
