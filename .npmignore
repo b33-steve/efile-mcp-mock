@@ -19,3 +19,7 @@ vercel.json
 # Claude Code plugin files (not part of the npm package)
 .claude-plugin/
 plugins/
+
+# Practitioner Agent Toolkit: ships in the public repository and as a zip, not in the npm package
+toolkit/
+dist/*.zip

@@ -1,0 +1,12 @@
+clientId,name,entityType,ein,ssn,spouseSsn,addressLine1,city,state,zip,notes,synthetic
+C01,Example Bakery LLC,LLC (employer),00-1000001,,,101 Example Street,Exampleville,ZZ,00000,Six employees. Pays every month. Reads figures off the payroll report.,true
+C02,Sample Plumbing Inc,Corporation,00-1000002,,,102 Example Street,Exampleville,ZZ,00000,"Eleven employees. Pays on payroll days, so daily detail is on file. Corporate extension each year.",true
+C03,Demo Dental Group PC,Professional corporation,00-1000003,,,103 Example Street,Exampleville,ZZ,00000,Fourteen employees. Large payroll. Pays on payroll days. Corporate extension with a part payment.,true
+C04,Practice Landscaping LLC,LLC taxed as a partnership,00-1000004,,,104 Example Street,Exampleville,ZZ,00000,Seven employees. Pays every month. Partnership extension.,true
+C05,Mock Marketing Studio LLC,LLC (employer),00-1000005,,,105 Example Street,Exampleville,ZZ,00000,Three employees. Pays every month.,true
+C06,Example Florist LLC,LLC (employer),00-1000006,,,106 Example Street,Exampleville,ZZ,00000,One part-time employee. Annual payroll return.,true
+C07,Sample Auto Repair LLC,LLC (employer),00-1000007,,,107 Example Street,Exampleville,ZZ,00000,"Six employees. In October the owner found that a June bonus was left off the social security and Medicare wages on the second quarter return. The bonus was 10,000 and was paid to one employee.",true
+C08,Demo Consulting Group LLC,LLC (employer),00-1000008,,,108 Example Street,Exampleville,ZZ,00000,One employee. Small payroll.,true
+C09,Alex Example,Individual,,000-00-0001,,201 Sample Avenue,Exampleville,ZZ,00000,Single. Expects no balance due.,true
+C10,Jamie Sample and Casey Sample,Individuals (joint),,000-00-0002,000-00-0003,202 Sample Avenue,Exampleville,ZZ,00000,Married. Expects a balance due and wants to pay it with the extension.,true
+C11,Taylor Demo,Individual,,000-00-0004,,203 Sample Avenue,Exampleville,ZZ,00000,Single. Expects a balance due. Says the balance was paid with the extension.,true

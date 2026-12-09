@@ -1,0 +1,17 @@
+scenarioId,clientId,clientName,formType,period,idNumber,depositSchedule,wages,fitWithheld,totalDeposits,returnType,processType,taxAmount,totalPayments,amountPaid,synthetic,description
+S01,C01,Example Bakery LLC,941,2026-Q3,00-1000001,monthly,42500,3100,9602.5,,,,,,true,"Form 941, quarter 3. Monthly depositor."
+S02,C02,Sample Plumbing Inc,941,2026-Q3,00-1000002,semiweekly,118000,11800,29854,,,,,,true,"Form 941, quarter 3. Semiweekly depositor, with daily liability detail (Schedule B)."
+S03,C02,Sample Plumbing Inc,7004,2026-extension,00-1000002,,,,,1120,,21000,21000,,true,Form 7004 to extend a corporate return (Form 1120). No payment with it.
+S04,C03,Demo Dental Group PC,941,2026-Q3,00-1000003,semiweekly,156000,17200,41068,,,,,,true,"Form 941, quarter 3. Semiweekly depositor."
+S05,C03,Demo Dental Group PC,7004,2026-extension,00-1000003,,,,,1120,,12000,9000,3000,true,Form 7004 to extend a corporate return (Form 1120). Pays part of the balance by bank debit.
+S06,C04,Practice Landscaping LLC,941,2026-Q3,00-1000004,monthly,64000,5900,15692,,,,,,true,"Form 941, quarter 3. Monthly depositor."
+S07,C04,Practice Landscaping LLC,7004,2026-extension,00-1000004,,,,,1065,,0,0,,true,Form 7004 to extend a partnership return (Form 1065). No tax due.
+S08,C05,Mock Marketing Studio LLC,941,2026-Q3,00-1000005,monthly,27000,1900,6031,,,,,,true,"Form 941, quarter 3. Monthly depositor, with the workpaper's own line 12 total."
+S09,C06,Example Florist LLC,944,2026-annual,00-1000006,lessThan2500,6000,0,918,,,,,,true,"Form 944, annual return."
+S10,C07,Sample Auto Repair LLC,941,2026-Q2,00-1000007,monthly,51000,4600,10873,,,,,,true,"Form 941, quarter 2, as originally filed. Monthly depositor."
+S11,C07,Sample Auto Repair LLC,941-X,2026-Q2,00-1000007,,,,,,adjustment,,,,true,"Form 941-X for quarter 2, adjustment process. Reference draft of the correction."
+S12,C08,Demo Consulting Group LLC,944,2026-annual,00-1000008,lessThan2500,5400,0,826.2,,,,,,true,"Form 944, annual return."
+S13,C05,Mock Marketing Studio LLC,941-X,2026-Q2,00-1000005,,,,,,claim,,,,true,"Form 941-X for quarter 2, claim process."
+S14,C09,Alex Example,4868,2026-extension,000-00-0001,,,,,,,8200,8200,,true,Form 4868. No payment with the extension.
+S15,C10,Jamie Sample and Casey Sample,4868,2026-extension,000-00-0002,,,,,,,15400,12000,3400,true,"Form 4868, joint. Balance due paid with the extension by card or EFTPS."
+S16,C11,Taylor Demo,4868,2026-extension,000-00-0004,,,,,,,6000,2500,3500,true,Form 4868. Balance due paid with the extension.

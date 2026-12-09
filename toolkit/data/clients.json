@@ -1,0 +1,157 @@
+[
+  {
+    "clientId": "C01",
+    "name": "Example Bakery LLC",
+    "entityType": "LLC (employer)",
+    "ein": "00-1000001",
+    "address": {
+      "line1": "101 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Six employees. Pays every month. Reads figures off the payroll report.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C02",
+    "name": "Sample Plumbing Inc",
+    "entityType": "Corporation",
+    "ein": "00-1000002",
+    "address": {
+      "line1": "102 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Eleven employees. Pays on payroll days, so daily detail is on file. Corporate extension each year.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C03",
+    "name": "Demo Dental Group PC",
+    "entityType": "Professional corporation",
+    "ein": "00-1000003",
+    "address": {
+      "line1": "103 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Fourteen employees. Large payroll. Pays on payroll days. Corporate extension with a part payment.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C04",
+    "name": "Practice Landscaping LLC",
+    "entityType": "LLC taxed as a partnership",
+    "ein": "00-1000004",
+    "address": {
+      "line1": "104 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Seven employees. Pays every month. Partnership extension.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C05",
+    "name": "Mock Marketing Studio LLC",
+    "entityType": "LLC (employer)",
+    "ein": "00-1000005",
+    "address": {
+      "line1": "105 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Three employees. Pays every month.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C06",
+    "name": "Example Florist LLC",
+    "entityType": "LLC (employer)",
+    "ein": "00-1000006",
+    "address": {
+      "line1": "106 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "One part-time employee. Annual payroll return.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C07",
+    "name": "Sample Auto Repair LLC",
+    "entityType": "LLC (employer)",
+    "ein": "00-1000007",
+    "address": {
+      "line1": "107 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Six employees. In October the owner found that a June bonus was left off the social security and Medicare wages on the second quarter return. The bonus was 10,000 and was paid to one employee.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C08",
+    "name": "Demo Consulting Group LLC",
+    "entityType": "LLC (employer)",
+    "ein": "00-1000008",
+    "address": {
+      "line1": "108 Example Street",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "One employee. Small payroll.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C09",
+    "name": "Alex Example",
+    "entityType": "Individual",
+    "ssn": "000-00-0001",
+    "address": {
+      "line1": "201 Sample Avenue",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Single. Expects no balance due.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C10",
+    "name": "Jamie Sample and Casey Sample",
+    "entityType": "Individuals (joint)",
+    "ssn": "000-00-0002",
+    "spouseSsn": "000-00-0003",
+    "address": {
+      "line1": "202 Sample Avenue",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Married. Expects a balance due and wants to pay it with the extension.",
+    "synthetic": true
+  },
+  {
+    "clientId": "C11",
+    "name": "Taylor Demo",
+    "entityType": "Individual",
+    "ssn": "000-00-0004",
+    "address": {
+      "line1": "203 Sample Avenue",
+      "city": "Exampleville",
+      "state": "ZZ",
+      "zip": "00000"
+    },
+    "notes": "Single. Expects a balance due. Says the balance was paid with the extension.",
+    "synthetic": true
+  }
+]
