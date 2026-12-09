@@ -16,7 +16,7 @@ This kit lets you practice e-file work with an AI assistant. It has a made-up cl
 
 The sandbox covers Forms 941, 941-X, 944, 4868 and 7004.
 
-Run it on your own machine for steady results. You need Node 22 or later. In Claude Code:
+Running it on your own machine gives the most stable session. You need Node 22 or later. In Claude Code:
 
 ```bash
 claude mcp add efile-sandbox -- npx -y mcp-efile-mock
@@ -34,13 +34,13 @@ For Claude Desktop and other MCP clients, add this server to the client's MCP se
 { "command": "npx", "args": ["-y", "mcp-efile-mock"] }
 ```
 
-You can also use the hosted copy at `https://mcp.efile.technology/mcp` with any client that supports Streamable HTTP. In Claude Code:
+You can also use the hosted copy at `https://mcp.efile.technology/mcp` with any client that supports Streamable HTTP. It works for the whole book. In Claude Code:
 
 ```bash
 claude mcp add --transport http efile-sandbox https://mcp.efile.technology/mcp
 ```
 
-The hosted copy keeps submissions only in temporary server memory. A submission may be gone on a later call.
+Each hosted session has its own temporary memory. Other people running the book at the same time do not affect your results. A session is dropped after it has been idle for a while, and a submission may be gone on a later call. For a stable session, run the sandbox locally.
 
 ### 2. Load the book
 
@@ -83,8 +83,8 @@ Open `EXPECTED.md`. Compare each outcome and rule code with what your assistant 
 ## Good to know
 
 - Send only the `data` object of a filing to the sandbox. The other fields are labels for you.
-- The sandbox rejects a second submission of a return it already accepted. That is a duplicate check. Start a fresh local server to run the book again.
-- On the hosted copy, other people may send the same book. A duplicate rejection you did not cause can come from that. Run the sandbox locally for results that match `EXPECTED.md`.
+- The sandbox rejects a second submission of a return it already accepted in the same session. That is a duplicate check. To run the book again, start a new session or a fresh local server.
+- Your client must keep the session ID that the hosted copy gives it. Most MCP clients do this. If your assistant reports an unknown submission, start a new session and run the step again.
 - Individual extensions carry a warning code `MOCK-W02`. The sandbox advises one test SSN, and the book uses a different one for each person. The warning is expected.
 - Do not tell your assistant what is wrong with a return. Let it find out, then compare with `EXPECTED.md`.
 

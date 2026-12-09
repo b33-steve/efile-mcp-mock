@@ -82,7 +82,7 @@ A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTT
 
 - Same five tools, still a mock: it never connects to the IRS and cannot file anything.
 - Test identifiers only. It refuses requests containing real-looking SSNs, EINs, routing or bank account numbers (`src/guard.ts`).
-- Request contents are not logged. Sandbox submissions are kept only in temporary server memory and may be gone on a later call; for a stable session run it locally with `npx`.
+- Request contents are not logged. Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call; for a stable session run it locally with `npx`.
 
 ## Run from source
 

@@ -23,6 +23,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createServer } from "../../src/server.js";
 import { findRealIdentifier } from "../../src/guard.js";
+import { createMcpHandler } from "../../src/http.js";
+import { SessionStore } from "../../src/sessions.js";
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(join(KIT, rel), "utf8");
@@ -270,6 +272,72 @@ describe("EXPECTED.md matches the sandbox", () => {
     }
     expect([...bases]).toEqual(["illustrative"]);
     await fresh.close();
+  });
+});
+
+// =====================================================================
+describe("the hosted sandbox gives each session its own memory", () => {
+  /** Talks to the hosted HTTP handler the way a compliant MCP client does: it keeps the session id it is given. */
+  function hostedClient(handler: (r: Request) => Promise<Response>) {
+    let sessionId: string | undefined;
+    const rpc = async (body: unknown) => {
+      const res = await handler(new Request("https://mcp.example.test/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}) },
+        body: JSON.stringify(body),
+      }));
+      return res;
+    };
+    const toolCall = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } });
+      const j = (await res.json()) as any;
+      return JSON.parse(j.result.content[0].text) as Record<string, any>;
+    };
+    return {
+      async init() {
+        const res = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "kit", version: "0" } } });
+        sessionId = res.headers.get("mcp-session-id") ?? undefined;
+        expect(sessionId).toBeTruthy();
+      },
+      async runScenario(f: Filing) {
+        await toolCall("validate_return", { formType: f.formType, data: f.data });
+        const s = await toolCall("mock_submit_return", { formType: f.formType, data: f.data });
+        return toolCall("get_acknowledgement", { submissionId: s.submissionId });
+      },
+    };
+  }
+
+  it("runs S01 in two concurrent sessions with no duplicate rejection between them", async () => {
+    const s01 = filings.find((f) => f.scenarioId === "S01")!;
+    const handler = createMcpHandler(new SessionStore());
+    const one = hostedClient(handler);
+    const two = hostedClient(handler);
+    await Promise.all([one.init(), two.init()]);
+    const [a, b] = await Promise.all([one.runScenario(s01), two.runScenario(s01)]);
+    for (const ack of [a, b]) {
+      expect(ack.status).toBe("Accepted");
+      expect(ack.errors.map((e: any) => e.code)).not.toContain("R0000-902-01");
+      expect(ack.warnings.map((e: any) => e.code)).toEqual(expected.get("S01")!.warnings);
+    }
+  });
+
+  it("runs the whole book in two concurrent sessions and gives each the same answers as EXPECTED.md", async () => {
+    const handler = createMcpHandler(new SessionStore());
+    const people = [hostedClient(handler), hostedClient(handler)];
+    await Promise.all(people.map((p) => p.init()));
+    const runBook = async (p: ReturnType<typeof hostedClient>) => {
+      const out: Record<string, any> = {};
+      for (const f of filings) out[f.scenarioId] = await p.runScenario(f);
+      return out;
+    };
+    const results = await Promise.all(people.map(runBook));
+    for (const r of results) {
+      for (const f of filings) {
+        const e = expected.get(f.scenarioId)!;
+        expect(r[f.scenarioId].status, f.scenarioId).toBe(e.outcome);
+        expect(sorted(r[f.scenarioId].errors.map((x: any) => x.code)), f.scenarioId).toEqual(sorted(e.codes));
+      }
+    }
   });
 });
 

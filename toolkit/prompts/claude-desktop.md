@@ -14,7 +14,7 @@ Test data only; nothing is sent to the IRS.
 }
 ```
 
-2. If your plan lets you add a custom connector, you can use the hosted address `https://mcp.efile.technology/mcp` instead. The hosted copy forgets submissions, so the local server gives steadier results.
+2. If your plan lets you add a custom connector, you can use the hosted address `https://mcp.efile.technology/mcp` instead. Each hosted session has its own temporary memory, so the hosted copy works for the book. The local server still gives the most stable session.
 3. Start a new chat. Attach the files named in each prompt from the `data/` folder. For prompt 10, attach `EXPECTED.md`.
 
 ## Prompts

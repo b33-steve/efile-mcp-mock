@@ -34,94 +34,97 @@ The prompt files and `EXPECTED.md` are not listed here.
 
 16. (heading) 1. Connect
 17. The sandbox covers Forms 941, 941-X, 944, 4868 and 7004.
-18. Run it on your own machine for steady results.
+18. Running it on your own machine gives the most stable session.
 19. You need Node 22 or later.
 20. In Claude Code:
 21. In Codex:
 22. For Claude Desktop and other MCP clients, add this server to the client's MCP settings:
 23. You can also use the hosted copy at `https://mcp.efile.technology/mcp` with any client that supports Streamable HTTP.
-24. In Claude Code:
-25. The hosted copy keeps submissions only in temporary server memory.
-26. A submission may be gone on a later call.
+24. It works for the whole book.
+25. In Claude Code:
+26. Each hosted session has its own temporary memory.
+27. Other people running the book at the same time do not affect your results.
+28. A session is dropped after it has been idle for a while, and a submission may be gone on a later call.
+29. For a stable session, run the sandbox locally.
 
 ## 2. Load the book
 
-27. (heading) 2. Load the book
-28. Unzip the kit and open your assistant in that folder.
-29. In Claude Desktop, attach the files from `data/` to the chat instead.
-30. The prompt files say which file each prompt needs.
+30. (heading) 2. Load the book
+31. Unzip the kit and open your assistant in that folder.
+32. In Claude Desktop, attach the files from `data/` to the chat instead.
+33. The prompt files say which file each prompt needs.
 
 ## 3. Run the first prompt
 
-31. (heading) 3. Run the first prompt
-32. Open the prompt file for your assistant in `prompts/`.
-33. Run prompt 1 to see the book.
-34. Then run prompt 2 to validate and mock-submit the quarter 3 Form 941 returns.
-35. Your assistant should show you a table and wait for your OK before it submits anything.
-36. Some of these returns should come back rejected.
-37. That is the point.
+34. (heading) 3. Run the first prompt
+35. Open the prompt file for your assistant in `prompts/`.
+36. Run prompt 1 to see the book.
+37. Then run prompt 2 to validate and mock-submit the quarter 3 Form 941 returns.
+38. Your assistant should show you a table and wait for your OK before it submits anything.
+39. Some of these returns should come back rejected.
+40. That is the point.
 
 ## 4. Check the result
 
-38. (heading) 4. Check the result
-39. Open `EXPECTED.md`.
-40. Compare each outcome and rule code with what your assistant reported.
-41. Prompt 10 asks your assistant to do the comparison.
+41. (heading) 4. Check the result
+42. Open `EXPECTED.md`.
+43. Compare each outcome and rule code with what your assistant reported.
+44. Prompt 10 asks your assistant to do the comparison.
 
 ## What the sandbox does
 
-42. (heading) What the sandbox does
-43. It checks return data against illustrative rules and recomputes the line math.
-44. It builds illustrative return XML.
-45. It takes a mock submission and returns a mock acknowledgement.
-46. It tells you what failed, with a rule code and a plain-English message.
+45. (heading) What the sandbox does
+46. It checks return data against illustrative rules and recomputes the line math.
+47. It builds illustrative return XML.
+48. It takes a mock submission and returns a mock acknowledgement.
+49. It tells you what failed, with a rule code and a plain-English message.
 
 ## What the sandbox does not do
 
-47. (heading) What the sandbox does not do
-48. It does not send anything to the IRS.
-49. Nothing is filed, extended or paid.
-50. It is not the efile.technology API.
-51. Its rule codes are mostly illustrative.
-52. Each result says which basis a code has.
-53. Its XML is not checked against the IRS schema.
-54. An accepted result here does not mean the IRS would accept a return.
-55. It gives no tax or legal advice.
-56. Treat every figure and every message as an illustration.
+50. (heading) What the sandbox does not do
+51. It does not send anything to the IRS.
+52. Nothing is filed, extended or paid.
+53. It is not the efile.technology API.
+54. Its rule codes are mostly illustrative.
+55. Each result says which basis a code has.
+56. Its XML is not checked against the IRS schema.
+57. An accepted result here does not mean the IRS would accept a return.
+58. It gives no tax or legal advice.
+59. Treat every figure and every message as an illustration.
 
 ## Rules for the data
 
-57. (heading) Rules for the data
-58. Use test data only.
-59. Never put a real taxpayer's information or a real client's return into a prompt or a data file.
-60. Every business EIN in the book begins with `00`.
-61. Every SSN begins with `000-00`.
-62. Every row in the book is marked `"synthetic": true`.
-63. If you change the data, keep made-up names and the same ID patterns.
-64. The hosted copy refuses requests that contain real-looking identifiers.
+60. (heading) Rules for the data
+61. Use test data only.
+62. Never put a real taxpayer's information or a real client's return into a prompt or a data file.
+63. Every business EIN in the book begins with `00`.
+64. Every SSN begins with `000-00`.
+65. Every row in the book is marked `"synthetic": true`.
+66. If you change the data, keep made-up names and the same ID patterns.
+67. The hosted copy refuses requests that contain real-looking identifiers.
 
 ## Good to know
 
-65. (heading) Good to know
-66. Send only the `data` object of a filing to the sandbox.
-67. The other fields are labels for you.
-68. The sandbox rejects a second submission of a return it already accepted.
-69. That is a duplicate check.
-70. Start a fresh local server to run the book again.
-71. On the hosted copy, other people may send the same book.
-72. A duplicate rejection you did not cause can come from that.
-73. Run the sandbox locally for results that match `EXPECTED.md`.
-74. Individual extensions carry a warning code `MOCK-W02`.
-75. The sandbox advises one test SSN, and the book uses a different one for each person.
-76. The warning is expected.
-77. Do not tell your assistant what is wrong with a return.
-78. Let it find out, then compare with `EXPECTED.md`.
+68. (heading) Good to know
+69. Send only the `data` object of a filing to the sandbox.
+70. The other fields are labels for you.
+71. The sandbox rejects a second submission of a return it already accepted in the same session.
+72. That is a duplicate check.
+73. To run the book again, start a new session or a fresh local server.
+74. Your client must keep the session ID that the hosted copy gives it.
+75. Most MCP clients do this.
+76. If your assistant reports an unknown submission, start a new session and run the step again.
+77. Individual extensions carry a warning code `MOCK-W02`.
+78. The sandbox advises one test SSN, and the book uses a different one for each person.
+79. The warning is expected.
+80. Do not tell your assistant what is wrong with a return.
+81. Let it find out, then compare with `EXPECTED.md`.
 
 ## Checking the kit
 
-79. (heading) Checking the kit
-80. The public repository for the sandbox includes a test that runs every scenario in this book and compares the answers with `EXPECTED.md`.
-81. Run it from the repository root with `npx vitest run toolkit`.
+82. (heading) Checking the kit
+83. The public repository for the sandbox includes a test that runs every scenario in this book and compares the answers with `EXPECTED.md`.
+84. Run it from the repository root with `npx vitest run toolkit`.
 
 ## Commands and settings shown in README code blocks
 

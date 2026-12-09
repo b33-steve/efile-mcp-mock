@@ -8,10 +8,10 @@ Do not share this file with your assistant before it has run a prompt. Let it fi
 
 ## How the results were produced
 
-- The sandbox was freshly started. No earlier submissions were in memory.
+- The sandbox session was new. No earlier submissions were in memory.
 - The filings in `data/filings.json` were validated, submitted once and acknowledged, in file order.
-- The special cases, then the corrections, were run after the book on the same sandbox.
-- The sandbox rejects a second submission of a return it already accepted. If you run the book twice on the same sandbox, the second run shows duplicate rejections. Start a fresh sandbox to repeat a run.
+- The special cases, then the corrections, were run after the book in the same session.
+- The sandbox rejects a second submission of a return it already accepted in the same session. If you run the book twice in one session, the second run shows duplicate rejections. Start a new session or a fresh local server to repeat a run.
 - Warnings do not stop a return from being accepted. They are listed so you can check that your assistant reports them.
 - A warning on the same return can differ between `validate_return` and the acknowledgement. The acknowledgement lists all of them.
 

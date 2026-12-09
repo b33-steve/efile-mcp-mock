@@ -40,15 +40,15 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Sandbox submissions are kept only in temporary server memory and may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
+  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submissions. A session is dropped after 30 idle minutes, and a submission may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
     opts.hosted
-      ? `Unknown submissionId ${id}. The hosted sandbox keeps submissions only briefly in memory; call mock_submit_return again, or run the sandbox locally (npx -y mcp-efile-mock) for a stable session.`
+      ? `Unknown submissionId ${id}. The hosted sandbox keeps submissions per session, only briefly in memory. Your client must send back the session ID it was given, and a session is dropped after 30 idle minutes. Call mock_submit_return again, or run the sandbox locally (npx -y mcp-efile-mock) for a stable session.`
       : `Unknown submissionId ${id}`;
   const server = new McpServer(
-    { name: "mcp-efile-mock", version: "0.2.0" },
+    { name: "mcp-efile-mock", version: "0.2.1" },
     {
       instructions:
         "Sandbox e-File server for IRS employment-tax and extension forms. Test data only; nothing is sent to the IRS: use fake identifiers (EINs starting 00, SSNs like 000-00-0000). Typical flow: list_supported_forms -> validate_return -> build_return_xml -> mock_submit_return -> get_acknowledgement. Never present its results as an actual IRS filing, acceptance or rejection." + (opts.hosted ? HOSTED_NOTE : ""),
