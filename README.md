@@ -93,7 +93,7 @@ The hosted sandbox sends three kinds of anonymous event to Vercel Web Analytics:
 - `mcp_tool_call`: `tool` (one of our five tools) and `form` (941, 944, 4868, 7004, and so on, or `none`)
 - `mcp_tool_error`: `tool` and `error` (a fixed error type such as `validation` or `not_found`)
 
-We do not send request or response contents, XML, identifiers, IP addresses, user agents, session IDs or free text.
+The counts include no request or response contents, XML, identifiers, IP addresses, user agents, session IDs or free text.
 The local `npx -y mcp-efile-mock` package never sends anything. The code is in `src/usage.ts`; it is off unless the
 server's `USAGE_EVENTS` setting is `on`.
 
