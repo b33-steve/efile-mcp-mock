@@ -82,7 +82,20 @@ A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTT
 
 - Same five tools, still a mock: it never connects to the IRS and cannot file anything.
 - Test identifiers only. It refuses requests containing real-looking SSNs, EINs, routing or bank account numbers (`src/guard.ts`).
-- Request contents are not logged. Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call; for a stable session run it locally with `npx`.
+- Request contents are not logged. The hosted sandbox counts anonymous usage events with Vercel Web Analytics: tool used, a known AI client name and major version, form type, and error type. No request contents. The local `npx` package sends nothing. Details below.
+- Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call; for a stable session run it locally with `npx`.
+
+### Usage counts (hosted sandbox only)
+
+The hosted sandbox sends three kinds of anonymous event to Vercel Web Analytics:
+
+- `mcp_session_start`: `client` (a known AI client name and major version, for example `claude-code-2`; any other client is `other`)
+- `mcp_tool_call`: `tool` (one of our five tools) and `form` (941, 944, 4868, 7004, and so on, or `none`)
+- `mcp_tool_error`: `tool` and `error` (a fixed error type such as `validation` or `not_found`)
+
+We do not send request or response contents, XML, identifiers, IP addresses, user agents, session IDs or free text.
+The local `npx -y mcp-efile-mock` package never sends anything. The code is in `src/usage.ts`; it is off unless the
+server's `USAGE_EVENTS` setting is `on`.
 
 ## Run from source
 

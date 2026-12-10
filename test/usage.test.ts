@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import {
   ALLOWED_FIELDS,
   ERROR_CLASSES,
+  KNOWN_CLIENTS,
   USAGE_TOOLS,
   USAGE_FORMS,
   normalizeClient,
@@ -19,42 +20,63 @@ const idShaped = (s: string) => EIN.test(s) || SSN.test(s) || ROUTING.test(s);
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("normalizeClient", () => {
+describe("normalizeClient (allow-list)", () => {
+  it("lists exactly the approved product names", () => {
+    expect(Object.keys(KNOWN_CLIENTS).sort()).toEqual(
+      ["claude-ai", "claude-code", "claude-desktop", "cline", "chatgpt", "codex", "continue", "cursor", "gemini-cli", "vscode", "windsurf", "zed"].sort(),
+    );
+    for (const k of Object.keys(KNOWN_CLIENTS)) expect(k).toMatch(/^[a-z]+(-[a-z]+)*$/);
+  });
+
   it.each([
     ["claude-code", "2.1.4", "claude-code-2"],
     ["Claude Code", "2.0.0", "claude-code-2"],
-    ["Visual Studio Code", "1.99.0", "visual-studio-code-1"],
+    ["claude-ai", "0.1.0", "claude-ai-0"],
+    ["Claude Desktop", "1.5.0", "claude-desktop-1"],
+    ["Visual Studio Code", "1.99.0", "vscode-1"],
+    ["Visual Studio Code - Insiders", "1.100.0", "vscode-1"],
+    ["cursor-vscode", "0.45.1", "cursor-0"],
     ["cursor", undefined, "cursor"],
-    ["mcp-inspector", "0.14.1", "mcp-inspector-0"],
-    ["  ChatGPT/Connector_v1 ", "v3.2", "chatgpt-connector-v1-3"],
+    ["windsurf-client", "1.2", "windsurf-1"],
+    ["openai-mcp", "1.0.0", "chatgpt-1"],
+    ["codex-mcp-client", "0.30.0", "codex-0"],
+    ["gemini-cli", "0.1.5", "gemini-cli-0"],
+    ["Zed", "0.170.0", "zed-0"],
+    ["Cline", "3.2.1", "cline-3"],
+    ["continue", "v1.0", "continue-1"],
   ])("%s %s -> %s", (n, v, want) => expect(normalizeClient(n, v)).toBe(want));
+
+  it.each(["smith-cpa-bot-1", "Smith CPA Bot", "john.smith@example.com", "acme-payroll-agent", "my-firm-mcp", "mcp-inspector", "test-client", "t", "x"])(
+    "a firm- or person-like or unlisted name %j -> other",
+    (n) => expect(normalizeClient(n, "1.0")).toBe("other"),
+  );
 
   it.each([undefined, null, 42, {}, [], "", "   ", "!!!", "é日本語", "-"])("unknown input %j -> other", (n) => expect(normalizeClient(n, "1.0")).toBe("other"));
 
-  it("uses only [a-z0-9-] and at most 40 characters", () => {
-    const out = normalizeClient("A".repeat(200) + " Client!", "9.9");
-    expect(out).toMatch(/^[a-z0-9-]{1,40}$/);
-    expect(out.length).toBeLessThanOrEqual(40);
-    expect(out.startsWith("-") || out.endsWith("-")).toBe(false);
+  it("a listed name followed by extra text reports only the listed product, never the extra text", () => {
+    expect(normalizeClient("cursor-smith-cpa-bot", "1")).toBe("cursor-1");
+    expect(normalizeClient("claude-code-for-smith-llp", "2.0")).toBe("claude-code-2");
   });
 
-  it("drops a version that is not a short major number", () => {
-    expect(normalizeClient("tool", "20250101")).toBe("tool");
-    expect(normalizeClient("tool", "1234.5")).toBe("tool");
-    expect(normalizeClient("tool", "abc")).toBe("tool");
-    expect(normalizeClient("tool", 7)).toBe("tool");
+  it("a name that merely contains a product name is other", () => {
+    for (const n of ["not-cursor", "mycursor", "zedd", "continued", "smith-claude-code"]) expect(normalizeClient(n, "1")).toBe("other");
   });
 
-  it("maps names carrying many digits to other (they could be identifiers)", () => {
-    for (const n of ["00-1234567", "123-45-6789", "021000021", "client 1234", "a1b2c3d4"]) expect(normalizeClient(n, "1")).toBe("other");
+  it("keeps only a 1 to 3 digit major version", () => {
+    expect(normalizeClient("cursor", "20250101")).toBe("cursor");
+    expect(normalizeClient("cursor", "1234.5")).toBe("cursor");
+    expect(normalizeClient("cursor", "abc")).toBe("cursor");
+    expect(normalizeClient("cursor", 7)).toBe("cursor");
+    expect(normalizeClient("cursor", "00-1234567")).toBe("cursor");
   });
 
-  it("never yields an EIN, SSN or routing-number shape, whatever the client sends", () => {
-    const names = ["00-1234567", "123456789", "12-3456789", "123-45-6789", "x-123-45", "ab123", "a1-2b-3c", "9".repeat(30), "1-2-3-4-5-6-7-8-9", "tool 1 2 3 4"];
-    for (const n of names) for (const v of ["1", "12", "123", "1234", "123456789", "1.2.3", "00-1234567"]) {
+  it("output is always a listed product (optionally with -major) or other", () => {
+    const re = new RegExp(`^(${Object.keys(KNOWN_CLIENTS).join("|")})(-[0-9]{1,3})?$`);
+    const names = ["00-1234567", "123-45-6789", "021000021", "claude code", "a".repeat(200), "smith-cpa-bot-1", ...Object.values(KNOWN_CLIENTS).flat()];
+    for (const n of names) for (const v of ["1", "12", "123", "1234", "123456789", "1.2.3", "00-1234567", undefined]) {
       const out = normalizeClient(n, v);
-      expect(idShaped(out), `${n} ${v} -> ${out}`).toBe(false);
-      expect(out.replace(/[^0-9]/g, "").length).toBeLessThanOrEqual(6);
+      expect(out === "other" || re.test(out), `${n} ${v} -> ${out}`).toBe(true);
+      expect(idShaped(out)).toBe(false);
     }
   });
 });
@@ -154,8 +176,12 @@ describe("reporter", () => {
   });
   it("re-validates the client value before sending", () => {
     const track = vi.fn<TrackFn>(async () => undefined);
-    createUsageReporter({ track, enabled: on }).sessionStart("Has Spaces 123-45-6789");
-    expect(track.mock.calls[0]![1]).toEqual({ client: "other" });
+    const r = createUsageReporter({ track, enabled: on });
+    r.sessionStart("Has Spaces 123-45-6789");
+    r.sessionStart("smith-cpa-bot-1");
+    r.sessionStart("claude-code-2");
+    r.sessionStart("claude-code-2-smith");
+    expect(track.mock.calls.map((c) => c[1])).toEqual([{ client: "other" }, { client: "other" }, { client: "claude-code-2" }, { client: "other" }]);
   });
   it("a synchronous throw from track does not escape", () => {
     const track = vi.fn<TrackFn>(() => {
@@ -198,7 +224,7 @@ describe("reporter", () => {
   });
   it("payload scan: no payload sent contains an EIN, SSN or routing number shape", () => {
     const track = vi.fn<TrackFn>(async () => undefined);
-    const hostile = ["00-1234567", "123-45-6789", "021000021", "12-3456789", "claude-code 2", "a".repeat(100), "9".repeat(40)];
+    const hostile = ["00-1234567", "123-45-6789", "021000021", "12-3456789", "claude-code 2", "smith-cpa-bot-1", "a".repeat(100), "9".repeat(40)];
     const all = createUsageReporter({ track, enabled: on, maxPerMinute: 100000 });
     for (const tool of [...USAGE_TOOLS, "00-1234567"]) for (const form of [...USAGE_FORMS, "123-45-6789", "021000021"]) for (const error of [null, ...ERROR_CLASSES, "021000021"])
       all.toolCall({ tool, form, error } as never);
@@ -210,5 +236,32 @@ describe("reporter", () => {
       expect(Object.keys(props!).every((k) => ["client", "tool", "form", "error"].includes(k))).toBe(true);
       expect(Object.values(props!).every((v) => typeof v === "string")).toBe(true);
     }
+  });
+});
+
+describe("every event field takes only its listed values", () => {
+  it("tool, form, error and client are each one of the listed values", () => {
+    const track = vi.fn<TrackFn>(async () => undefined);
+    const r = createUsageReporter({ track, enabled: () => true, maxPerMinute: 1_000_000 });
+    const junk = ["", "x", "00-1234567", "123-45-6789", "smith-cpa-bot-1", "VALIDATE_RETURN", "<xml/>", "941 ", "9411", null, undefined, 7, {}];
+    for (const tool of [...USAGE_TOOLS, ...junk]) for (const form of [...USAGE_FORMS, ...junk]) for (const error of [null, ...ERROR_CLASSES, ...junk.filter((j) => j !== null && j !== undefined)])
+      r.toolCall({ tool, form, error } as never);
+    for (const c of [...Object.keys(KNOWN_CLIENTS), ...junk, "claude-code-2", "claude-code-2000", "cursor-0"]) r.sessionStart(c as never);
+    const client = new RegExp(`^(${Object.keys(KNOWN_CLIENTS).join("|")})(-[0-9]{1,3})?$`);
+    const allowed: Record<string, (v: string) => boolean> = {
+      tool: (v) => v === "other" || (USAGE_TOOLS as readonly string[]).includes(v),
+      form: (v) => USAGE_FORMS.includes(v),
+      error: (v) => v === "other" || (ERROR_CLASSES as readonly string[]).includes(v),
+      client: (v) => v === "other" || client.test(v),
+    };
+    let seen = 0;
+    for (const [name, props, opts] of track.mock.calls) {
+      seen++;
+      expect(Object.keys(ALLOWED_FIELDS)).toContain(name);
+      expect(Object.keys(props).sort()).toEqual([...ALLOWED_FIELDS[name as keyof typeof ALLOWED_FIELDS]].sort());
+      for (const [k, v] of Object.entries(props)) expect(allowed[k]!(v), `${name}.${k}=${JSON.stringify(v)}`).toBe(true);
+      expect(opts).toEqual({ headers: {} });
+    }
+    expect(seen).toBeGreaterThan(1000);
   });
 });

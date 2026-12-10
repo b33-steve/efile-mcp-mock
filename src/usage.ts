@@ -5,7 +5,7 @@
  * it, so it cannot send anything. A test checks that.
  *
  * What is sent, and only this (three event names, at most two fields each, every value from a closed list):
- *   mcp_session_start  client            AI client name + major version, e.g. "claude-code-2"
+ *   mcp_session_start  client            known AI client (KNOWN_CLIENTS, else "other") + major version, e.g. "claude-code-2"
  *   mcp_tool_call      tool, form        which of our five tools, which form type ("none" when the call has none)
  *   mcp_tool_error     tool, error       which tool, and an error class from ERROR_CLASSES
  *
@@ -38,32 +38,55 @@ export interface ToolCallInfo {
   error: string | null;
 }
 
-const MAX_CLIENT = 40;
-const MAX_NAME_DIGITS = 3;
+/**
+ * Known AI clients. Key: the name we report. Value: the names that client announces about itself in the MCP initialize
+ * request (clientInfo.name, as a lowercase-hyphen slug). Anything not listed is reported as "other".
+ *
+ * RULE: entries must be product names (a tool a person installs or opens). Never add a firm, a person, a custom
+ * integration or anything an individual user could be identified by. Changes to this list are code-reviewed (CL-359).
+ *
+ * A name matches when its slug equals an entry or starts with an entry plus "-" (for example "cursor-vscode",
+ * "visual-studio-code-insiders"). Only the key is ever reported, never the rest of the announced name.
+ */
+export const KNOWN_CLIENTS: Readonly<Record<string, readonly string[]>> = {
+  "claude-code": ["claude-code"],
+  "claude-ai": ["claude-ai", "claudeai"],
+  "claude-desktop": ["claude-desktop"],
+  cursor: ["cursor"],
+  vscode: ["vscode", "visual-studio-code"],
+  windsurf: ["windsurf"],
+  chatgpt: ["chatgpt", "openai-mcp"],
+  codex: ["codex"],
+  "gemini-cli": ["gemini-cli"],
+  zed: ["zed"],
+  cline: ["cline"],
+  continue: ["continue"],
+};
 
 /**
- * "Claude Code" + "2.1.4" -> "claude-code-2". Lowercase, [a-z0-9-] only, at most 40 characters.
- * Unknown or odd input -> "other". A name with more than 3 digits is "other" and only a 1 to 3 digit major version is
- * kept, so the result holds at most 6 digits in all: it can never look like an EIN, SSN or routing number.
+ * "Claude Code" + "2.1.4" -> "claude-code-2". The name must be a known AI client (KNOWN_CLIENTS) or the result is
+ * "other": a custom integration can name itself after a firm or a person, and that must not reach analytics.
+ * Only a 1 to 3 digit major version is kept. Output is lowercase [a-z0-9-], well under 40 characters.
  */
 export function normalizeClient(name: unknown, version?: unknown): string {
   if (typeof name !== "string") return "other";
-  const base = name
+  const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 32)
-    .replace(/-+$/g, "");
-  if (!base) return "other";
-  if (base.replace(/[^0-9]/g, "").length > MAX_NAME_DIGITS) return "other";
+    .slice(0, 64);
+  const known = Object.keys(KNOWN_CLIENTS).find((k) => KNOWN_CLIENTS[k]!.some((alias) => slug === alias || slug.startsWith(alias + "-")));
+  if (!known) return "other";
   const major = typeof version === "string" ? /^v?(\d{1,3})(?:\.|$)/.exec(version.trim())?.[1] : undefined;
-  const out = (major ? `${base}-${major}` : base).slice(0, MAX_CLIENT).replace(/-+$/g, "");
-  return /^[a-z0-9-]{1,40}$/.test(out) ? out : "other";
+  return major ? `${known}-${major}` : known;
 }
 
-/** A client value is safe to send only if it is already in normalized form with at most 6 digits in all. */
-const safeClient = (v: unknown): string =>
-  typeof v === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= MAX_CLIENT && v.replace(/[^0-9]/g, "").length <= 2 * MAX_NAME_DIGITS ? v : "other";
+/** A client value is safe to send only if it is a known client, optionally followed by a 1 to 3 digit major version. */
+const safeClient = (v: unknown): string => {
+  if (typeof v !== "string") return "other";
+  const m = /^([a-z]+(?:-[a-z]+)*?)(?:-([0-9]{1,3}))?$/.exec(v);
+  return m && Object.prototype.hasOwnProperty.call(KNOWN_CLIENTS, m[1]!) ? v : "other";
+};
 
 const pick = (value: unknown, list: readonly string[]): string => (typeof value === "string" && list.includes(value) ? value : "other");
 

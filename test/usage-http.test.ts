@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMcpHandler, handleMcpRequest } from "../src/http.js";
 import { SessionStore } from "../src/sessions.js";
-import { createUsageReporter, type TrackFn } from "../src/usage.js";
+import { createUsageReporter, ERROR_CLASSES, USAGE_FORMS, USAGE_TOOLS, type TrackFn } from "../src/usage.js";
 import { base941 } from "./fixtures.js";
 
 const URL_ = "https://mcp.example.test/mcp";
@@ -28,6 +28,14 @@ describe("hosted usage events", () => {
     expect(res.status).toBe(200);
     expect(track).toHaveBeenCalledTimes(1);
     expect(track.mock.calls[0]).toEqual(["mcp_session_start", { client: "claude-code-2" }, { headers: {} }]);
+  });
+
+  it("a firm- or person-like client name is counted as other and never echoed", async () => {
+    const { track, init } = setup();
+    await init({ name: "smith-cpa-bot-1", version: "3.0" });
+    await init({ name: "john.smith@example.com", version: "1" });
+    expect(track.mock.calls.map((c) => c[1])).toEqual([{ client: "other" }, { client: "other" }]);
+    expect(JSON.stringify(track.mock.calls)).not.toMatch(/smith/);
   });
 
   it("a missing or odd clientInfo is counted as other", async () => {
@@ -120,6 +128,42 @@ describe("hosted usage events", () => {
       const init = await s.init({ name: "x", version: "1" });
       expect(init.status).toBe(200);
       expect(Date.now() - t0).toBeLessThan(2000);
+    }
+  });
+
+  it("every field of every event the handler sends is a listed value", async () => {
+    const { track, init, call } = setup();
+    for (const name of ["claude-code", "Cursor", "smith-cpa-bot-1", "00-1234567", undefined]) await init({ name, version: "2.0" });
+    for (const tool of ["list_supported_forms", "validate_return", "build_return_xml", "mock_submit_return", "get_acknowledgement", "nope"])
+      for (const formType of ["941", "944", "7004", "bogus", undefined])
+        await call(tool, { formType, data: formType === "941" ? base941() : {}, submissionId: "00000020263359999999" });
+    const client = /^(claude-code|cursor)(-[0-9]{1,3})?$|^other$/;
+    expect(track.mock.calls.length).toBeGreaterThan(30);
+    for (const [name, props] of track.mock.calls) {
+      for (const [k, v] of Object.entries(props)) {
+        if (k === "client") expect(v).toMatch(client);
+        if (k === "tool") expect([...USAGE_TOOLS, "other"]).toContain(v);
+        if (k === "form") expect(USAGE_FORMS).toContain(v);
+        if (k === "error") expect([...ERROR_CLASSES, "other"]).toContain(v);
+        expect(["client", "tool", "form", "error"]).toContain(k);
+      }
+      expect(name).toMatch(/^mcp_(session_start|tool_call|tool_error)$/);
+    }
+  });
+
+  it("prints nothing to the console with the flag on, even when track fails", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    try {
+      for (const track of [undefined, (() => { throw new Error("boom"); }) as TrackFn, (async () => { throw new Error("boom"); }) as TrackFn]) {
+        const s = setup({ track });
+        await s.init({ name: "claude-code", version: "2" });
+        await s.call("validate_return", { formType: "941", data: base941() });
+        await s.call("get_acknowledgement", { submissionId: "00000020263359999999" });
+      }
+      await new Promise((r) => setTimeout(r, 20));
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spies.forEach((s) => s.mockRestore());
     }
   });
 
