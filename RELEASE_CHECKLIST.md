@@ -18,7 +18,8 @@ Run from the repo root after the final edits.
 - [ ] `npm pack --dry-run` lists no `schemas/`, `.env`, or `node_modules/`.
 - [ ] `git ls-files | grep -E 'schemas/|\.env|\.pem|\.key|\.p12|\.pfx|\.tgz|node_modules|^dist/'` returns nothing.
 - [ ] No absolute local paths: `git grep -nE '/Users/|/home/'` returns nothing.
-- [ ] EIN/SSN-like values are obvious fakes only: `git grep -nE '\b[0-9]{2}-[0-9]{7}\b|\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b'`.
+- [ ] EIN/SSN-like values outside `toolkit/` are obvious fakes only (review each match): `git grep -nE '(^|[^0-9])([0-9]{2}-[0-9]{7}|[0-9]{3}-[0-9]{2}-[0-9]{4})([^0-9]|$)' -- . ':(exclude)toolkit'`.
+- [ ] Under `toolkit/` only the synthetic patterns appear (EINs starting 00, SSNs 000-00). This prints nothing when they are the only ones: `git grep -hoE '[0-9]+-[0-9]+(-[0-9]+)?' -- toolkit | grep -E '^([0-9]{2}-[0-9]{7}|[0-9]{3}-[0-9]{2}-[0-9]{4})$' | grep -vE '^(00-[0-9]{7}|000-00-[0-9]{4})$'`.
 - [ ] No credentials in the tree or history.
 - [ ] `git log --format='%an <%ae>' | sort -u` shows the intended public identity.
 - [ ] No real IRS schema or publication text is copied into `src/` or `test/`.

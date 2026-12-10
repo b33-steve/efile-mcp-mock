@@ -34,12 +34,20 @@ describe("hosted HTTP mock", () => {
     );
   });
 
-  it("accepts test identifiers and keeps a submission for the acknowledgement call", async () => {
-    const v = await call("validate_return", { formType: "941", data: base941() });
+  it("accepts test identifiers and keeps a submission for the acknowledgement call within a session", async () => {
+    const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    const sid = init.headers.get("mcp-session-id")!;
+    expect(sid).toBeTruthy();
+    const inSession = async (name: string, args: Record<string, unknown>) => {
+      const res = await handleMcpRequest(new Request(URL_, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "Mcp-Session-Id": sid }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name, arguments: args } }) }));
+      const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
+      return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
+    };
+    const v = await inSession("validate_return", { formType: "941", data: base941() });
     expect(v.isError).toBe(false);
-    const s = await call("mock_submit_return", { formType: "941", data: base941() });
+    const s = await inSession("mock_submit_return", { formType: "941", data: base941() });
     expect(s.body.submissionId).toMatch(/^\d{20}$/);
-    const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
+    const a = await inSession("get_acknowledgement", { submissionId: s.body.submissionId });
     expect(a.body.mock).toBe(true);
     expect(["Accepted", "Rejected"]).toContain(a.body.status);
   });
@@ -48,6 +56,7 @@ describe("hosted HTTP mock", () => {
     const a = await call("get_acknowledgement", { submissionId: "00000020263359999999" });
     expect(a.isError).toBe(true);
     expect(a.body.error).toContain("npx -y mcp-efile-mock");
+    expect(a.body.error).toContain("session");
   });
 
   it("refuses a real-looking SSN without echoing it", async () => {
@@ -87,13 +96,20 @@ describe("hosted identifier guard", () => {
 describe("CL-198 extension labels", () => {
   it("labels 4868 results and acknowledgements as mock with no extension obtained", async () => {
     const { base4868 } = await import("./fixtures.js");
-    const v = await call("validate_return", { formType: "4868", data: base4868() });
+    const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    const sid = init.headers.get("mcp-session-id")!;
+    const inSession = async (name: string, args: Record<string, unknown>) => {
+      const res = await handleMcpRequest(new Request(URL_, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "Mcp-Session-Id": sid }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name, arguments: args } }) }));
+      const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
+      return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
+    };
+    const v = await inSession("validate_return", { formType: "4868", data: base4868() });
     expect(v.body.extensionNotice).toBe("Sandbox: nothing was filed with the IRS and no extension was obtained.");
-    const s = await call("mock_submit_return", { formType: "4868", data: base4868() });
+    const s = await inSession("mock_submit_return", { formType: "4868", data: base4868() });
     expect(s.body.extensionNotice).toContain("no extension was obtained");
-    const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
+    const a = await inSession("get_acknowledgement", { submissionId: s.body.submissionId });
     expect(a.body.extensionNotice).toContain("no extension was obtained");
-    const n = await call("validate_return", { formType: "941", data: base941() });
+    const n = await inSession("validate_return", { formType: "941", data: base941() });
     expect(n.body.extensionNotice).toBeUndefined();
   });
   it("prefixes every tool description with the mock label", async () => {

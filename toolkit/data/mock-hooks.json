@@ -1,0 +1,104 @@
+[
+  {
+    "hookId": "H01",
+    "clientId": "C01",
+    "formType": "941",
+    "mode": "submitTwice",
+    "sameDataAs": "S01",
+    "description": "Send the quarter 3 return for Example Bakery LLC a second time after the first one was accepted.",
+    "synthetic": true
+  },
+  {
+    "hookId": "H02",
+    "clientId": "C01",
+    "formType": "941",
+    "mode": "forceReject",
+    "description": "A valid quarter 2 return sent with the test hook that forces a rejection.",
+    "data": {
+      "filer": {
+        "ein": "00-1000001",
+        "businessName": "Example Bakery LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 2,
+      "numberOfEmployees": 6,
+      "wages": 40800,
+      "fitWithheld": 2900,
+      "ssWages": 40800,
+      "medicareWages": 40800,
+      "totalDeposits": 9142.4,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 3047.46,
+        "month2": 3047.46,
+        "month3": 3047.48
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "hookId": "H03",
+    "clientId": "C09",
+    "formType": "4868",
+    "mode": "shapeError",
+    "description": "Alex Example's extension with a typo in the test SSN (one digit is missing). The data has the wrong shape, so nothing can be sent.",
+    "data": {
+      "taxYear": 2026,
+      "taxpayer": {
+        "ssn": "000-00-123",
+        "firstName": "Alex",
+        "lastName": "Example",
+        "address": {
+          "line1": "201 Sample Avenue",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "estimatedTaxLiability": 8200,
+      "totalPayments": 8200
+    },
+    "synthetic": true
+  },
+  {
+    "hookId": "H04",
+    "clientId": "C06",
+    "formType": "944",
+    "mode": "single",
+    "description": "A prior-year annual return for Example Florist LLC with a signature option set but no signature document attached.",
+    "synthetic": true,
+    "data": {
+      "filer": {
+        "ein": "00-1000006",
+        "businessName": "Example Florist LLC"
+      },
+      "taxYear": 2025,
+      "numberOfEmployees": 1,
+      "wages": 5000,
+      "fitWithheld": 0,
+      "ssWages": 5000,
+      "medicareWages": 5000,
+      "totalDeposits": 765,
+      "depositSchedule": "lessThan2500",
+      "irsNotifiedToFile944": true,
+      "header": {
+        "softwareId": "25880001",
+        "etin": "00001",
+        "testIndicator": "test",
+        "signatureOption": "PINNumber",
+        "pinEnteredBy": "ERO",
+        "practitionerPin": "12345",
+        "ero": {
+          "efin": "000000",
+          "firmName": "Sample CPA Practice LLC"
+        },
+        "signer": {
+          "name": "Pat Preparer",
+          "title": "Preparer",
+          "dateSigned": "2026-12-01"
+        },
+        "attachments": []
+      }
+    }
+  }
+]

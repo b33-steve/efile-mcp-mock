@@ -1,0 +1,168 @@
+[
+  {
+    "fixesScenario": "S04",
+    "clientReply": "Here is the daily liability sheet. The total for the quarter is the same as the deposits.",
+    "change": "Added the Schedule B total.",
+    "data": {
+      "filer": {
+        "ein": "00-1000003",
+        "businessName": "Demo Dental Group PC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 14,
+      "wages": 156000,
+      "fitWithheld": 17200,
+      "ssWages": 156000,
+      "medicareWages": 156000,
+      "totalDeposits": 41068,
+      "depositSchedule": "semiweekly",
+      "scheduleBTotal": 41068
+    },
+    "synthetic": true
+  },
+  {
+    "fixesScenario": "S05",
+    "clientReply": "Yes, we agree to the bank debit for this payment.",
+    "change": "Added the ACH debit agreement indicator.",
+    "data": {
+      "filer": {
+        "ein": "00-1000003",
+        "businessName": "Demo Dental Group PC",
+        "address": {
+          "line1": "103 Example Street",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "returnType": "1120",
+      "taxYear": 2026,
+      "taxPeriodEnd": "2026-12-31",
+      "tentativeTotalTax": 12000,
+      "totalPayments": 9000,
+      "amountPaid": 3000,
+      "payment": {
+        "method": "achDebit",
+        "bank": {
+          "routing": "000000000",
+          "account": "0000",
+          "accountType": "checking"
+        }
+      },
+      "header": {
+        "softwareId": "26700001",
+        "etin": "00001",
+        "testIndicator": "test",
+        "achDebitAgreement": true
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "fixesScenario": "S06",
+    "clientReply": "Month 2 was keyed wrong. The payroll report shows the right figure.",
+    "change": "Month 2 liability corrected so the three months add up to line 12.",
+    "data": {
+      "filer": {
+        "ein": "00-1000004",
+        "businessName": "Practice Landscaping LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 7,
+      "wages": 64000,
+      "fitWithheld": 5900,
+      "ssWages": 64000,
+      "medicareWages": 64000,
+      "totalDeposits": 15692,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 5230.66,
+        "month2": 5230.66,
+        "month3": 5230.68
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "fixesScenario": "S08",
+    "clientReply": "The workpaper total had two digits swapped. The correct total for line 12 is 6,031.00.",
+    "change": "Stated line 12 total corrected.",
+    "data": {
+      "filer": {
+        "ein": "00-1000005",
+        "businessName": "Mock Marketing Studio LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 3,
+      "wages": 27000,
+      "fitWithheld": 1900,
+      "ssWages": 27000,
+      "medicareWages": 27000,
+      "totalDeposits": 6031,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 2010.33,
+        "month2": 2010.33,
+        "month3": 2010.34
+      },
+      "stated": {
+        "line12TotalAfterCredits": 6031
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "fixesScenario": "S13",
+    "clientReply": "Understood. Tax goes up, so use the adjustment process.",
+    "change": "Process changed from claim to adjustment.",
+    "data": {
+      "filer": {
+        "ein": "00-1000005",
+        "businessName": "Mock Marketing Studio LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 2,
+      "processType": "adjustment",
+      "ssWages": {
+        "corrected": 31000,
+        "previous": 27000
+      },
+      "medicareWages": {
+        "corrected": 31000,
+        "previous": 27000
+      },
+      "dateDiscovered": "2026-10-12",
+      "explanation": "Wages were understated on the original return. Fictional test data."
+    },
+    "synthetic": true
+  },
+  {
+    "fixesScenario": "S16",
+    "clientReply": "It was paid by card.",
+    "change": "Added the payment method.",
+    "data": {
+      "taxYear": 2026,
+      "taxpayer": {
+        "ssn": "000-00-0004",
+        "firstName": "Taylor",
+        "lastName": "Demo",
+        "address": {
+          "line1": "203 Sample Avenue",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "estimatedTaxLiability": 6000,
+      "totalPayments": 2500,
+      "amountPaidWithExtension": 3500,
+      "payment": {
+        "method": "cardOrEftps"
+      }
+    },
+    "synthetic": true
+  }
+]

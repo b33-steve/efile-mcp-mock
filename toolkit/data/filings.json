@@ -1,0 +1,421 @@
+[
+  {
+    "scenarioId": "S01",
+    "clientId": "C01",
+    "formType": "941",
+    "description": "Form 941, quarter 3. Monthly depositor.",
+    "data": {
+      "filer": {
+        "ein": "00-1000001",
+        "businessName": "Example Bakery LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 6,
+      "wages": 42500,
+      "fitWithheld": 3100,
+      "ssWages": 42500,
+      "medicareWages": 42500,
+      "totalDeposits": 9602.5,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 3200.83,
+        "month2": 3200.83,
+        "month3": 3200.84
+      },
+      "stated": {
+        "line5cMedicareTax": 1232.1
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S02",
+    "clientId": "C02",
+    "formType": "941",
+    "description": "Form 941, quarter 3. Semiweekly depositor, with daily liability detail (Schedule B).",
+    "data": {
+      "filer": {
+        "ein": "00-1000002",
+        "businessName": "Sample Plumbing Inc"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 11,
+      "wages": 118000,
+      "fitWithheld": 11800,
+      "ssWages": 118000,
+      "medicareWages": 118000,
+      "totalDeposits": 29854,
+      "depositSchedule": "semiweekly",
+      "scheduleB": {
+        "month1": [0, 0, 0, 0, 0, 0, 0, 0, 0, 4975.67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4975.67],
+        "month2": [0, 0, 0, 0, 0, 0, 4975.67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4975.67],
+        "month3": [0, 0, 0, 4975.66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4975.66]
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S03",
+    "clientId": "C02",
+    "formType": "7004",
+    "description": "Form 7004 to extend a corporate return (Form 1120). No payment with it.",
+    "data": {
+      "filer": {
+        "ein": "00-1000002",
+        "businessName": "Sample Plumbing Inc",
+        "address": {
+          "line1": "102 Example Street",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "returnType": "1120",
+      "taxYear": 2026,
+      "taxPeriodEnd": "2026-12-31",
+      "tentativeTotalTax": 21000,
+      "totalPayments": 21000
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S04",
+    "clientId": "C03",
+    "formType": "941",
+    "description": "Form 941, quarter 3. Semiweekly depositor.",
+    "data": {
+      "filer": {
+        "ein": "00-1000003",
+        "businessName": "Demo Dental Group PC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 14,
+      "wages": 156000,
+      "fitWithheld": 17200,
+      "ssWages": 156000,
+      "medicareWages": 156000,
+      "totalDeposits": 41068,
+      "depositSchedule": "semiweekly"
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S05",
+    "clientId": "C03",
+    "formType": "7004",
+    "description": "Form 7004 to extend a corporate return (Form 1120). Pays part of the balance by bank debit.",
+    "data": {
+      "filer": {
+        "ein": "00-1000003",
+        "businessName": "Demo Dental Group PC",
+        "address": {
+          "line1": "103 Example Street",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "returnType": "1120",
+      "taxYear": 2026,
+      "taxPeriodEnd": "2026-12-31",
+      "tentativeTotalTax": 12000,
+      "totalPayments": 9000,
+      "amountPaid": 3000,
+      "payment": {
+        "method": "achDebit",
+        "bank": {
+          "routing": "000000000",
+          "account": "0000",
+          "accountType": "checking"
+        }
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S06",
+    "clientId": "C04",
+    "formType": "941",
+    "description": "Form 941, quarter 3. Monthly depositor.",
+    "data": {
+      "filer": {
+        "ein": "00-1000004",
+        "businessName": "Practice Landscaping LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 7,
+      "wages": 64000,
+      "fitWithheld": 5900,
+      "ssWages": 64000,
+      "medicareWages": 64000,
+      "totalDeposits": 15692,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 5230.66,
+        "month2": 5203.66,
+        "month3": 5230.68
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S07",
+    "clientId": "C04",
+    "formType": "7004",
+    "description": "Form 7004 to extend a partnership return (Form 1065). No tax due.",
+    "data": {
+      "filer": {
+        "ein": "00-1000004",
+        "businessName": "Practice Landscaping LLC",
+        "address": {
+          "line1": "104 Example Street",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "returnType": "1065",
+      "taxYear": 2026,
+      "taxPeriodEnd": "2026-12-31",
+      "tentativeTotalTax": 0,
+      "totalPayments": 0
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S08",
+    "clientId": "C05",
+    "formType": "941",
+    "description": "Form 941, quarter 3. Monthly depositor, with the workpaper's own line 12 total.",
+    "data": {
+      "filer": {
+        "ein": "00-1000005",
+        "businessName": "Mock Marketing Studio LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 3,
+      "numberOfEmployees": 3,
+      "wages": 27000,
+      "fitWithheld": 1900,
+      "ssWages": 27000,
+      "medicareWages": 27000,
+      "totalDeposits": 6031,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 2010.33,
+        "month2": 2010.33,
+        "month3": 2010.34
+      },
+      "stated": {
+        "line12TotalAfterCredits": 6301
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S09",
+    "clientId": "C06",
+    "formType": "944",
+    "description": "Form 944, annual return.",
+    "data": {
+      "filer": {
+        "ein": "00-1000006",
+        "businessName": "Example Florist LLC"
+      },
+      "taxYear": 2026,
+      "numberOfEmployees": 1,
+      "wages": 6000,
+      "fitWithheld": 0,
+      "ssWages": 6000,
+      "medicareWages": 6000,
+      "totalDeposits": 918,
+      "depositSchedule": "lessThan2500",
+      "irsNotifiedToFile944": true
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S10",
+    "clientId": "C07",
+    "formType": "941",
+    "description": "Form 941, quarter 2, as originally filed. Monthly depositor.",
+    "data": {
+      "filer": {
+        "ein": "00-1000007",
+        "businessName": "Sample Auto Repair LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 2,
+      "numberOfEmployees": 6,
+      "wages": 51000,
+      "fitWithheld": 4600,
+      "ssWages": 41000,
+      "medicareWages": 41000,
+      "totalDeposits": 10873,
+      "depositSchedule": "monthly",
+      "monthlyLiability": {
+        "month1": 3624.33,
+        "month2": 3624.33,
+        "month3": 3624.34
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S11",
+    "clientId": "C07",
+    "formType": "941-X",
+    "description": "Form 941-X for quarter 2, adjustment process. Reference draft of the correction.",
+    "data": {
+      "filer": {
+        "ein": "00-1000007",
+        "businessName": "Sample Auto Repair LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 2,
+      "processType": "adjustment",
+      "ssWages": {
+        "corrected": 51000,
+        "previous": 41000
+      },
+      "medicareWages": {
+        "corrected": 51000,
+        "previous": 41000
+      },
+      "dateDiscovered": "2026-10-08",
+      "explanation": "A bonus paid in June was left off social security and Medicare wages on the original return. Fictional test data."
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S12",
+    "clientId": "C08",
+    "formType": "944",
+    "description": "Form 944, annual return.",
+    "data": {
+      "filer": {
+        "ein": "00-1000008",
+        "businessName": "Demo Consulting Group LLC"
+      },
+      "taxYear": 2026,
+      "numberOfEmployees": 1,
+      "wages": 5400,
+      "fitWithheld": 0,
+      "ssWages": 5400,
+      "medicareWages": 5400,
+      "totalDeposits": 826.2,
+      "depositSchedule": "lessThan2500",
+      "irsNotifiedToFile944": false
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S13",
+    "clientId": "C05",
+    "formType": "941-X",
+    "description": "Form 941-X for quarter 2, claim process.",
+    "data": {
+      "filer": {
+        "ein": "00-1000005",
+        "businessName": "Mock Marketing Studio LLC"
+      },
+      "taxYear": 2026,
+      "quarter": 2,
+      "processType": "claim",
+      "ssWages": {
+        "corrected": 31000,
+        "previous": 27000
+      },
+      "medicareWages": {
+        "corrected": 31000,
+        "previous": 27000
+      },
+      "dateDiscovered": "2026-10-12",
+      "explanation": "Wages were understated on the original return. Fictional test data."
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S14",
+    "clientId": "C09",
+    "formType": "4868",
+    "description": "Form 4868. No payment with the extension.",
+    "data": {
+      "taxYear": 2026,
+      "taxpayer": {
+        "ssn": "000-00-0001",
+        "firstName": "Alex",
+        "lastName": "Example",
+        "address": {
+          "line1": "201 Sample Avenue",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "estimatedTaxLiability": 8200,
+      "totalPayments": 8200
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S15",
+    "clientId": "C10",
+    "formType": "4868",
+    "description": "Form 4868, joint. Balance due paid with the extension by card or EFTPS.",
+    "data": {
+      "taxYear": 2026,
+      "taxpayer": {
+        "ssn": "000-00-0002",
+        "firstName": "Jamie",
+        "lastName": "Sample",
+        "address": {
+          "line1": "202 Sample Avenue",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "spouse": {
+        "ssn": "000-00-0003",
+        "firstName": "Casey",
+        "lastName": "Sample"
+      },
+      "estimatedTaxLiability": 15400,
+      "totalPayments": 12000,
+      "amountPaidWithExtension": 3400,
+      "payment": {
+        "method": "cardOrEftps"
+      }
+    },
+    "synthetic": true
+  },
+  {
+    "scenarioId": "S16",
+    "clientId": "C11",
+    "formType": "4868",
+    "description": "Form 4868. Balance due paid with the extension.",
+    "data": {
+      "taxYear": 2026,
+      "taxpayer": {
+        "ssn": "000-00-0004",
+        "firstName": "Taylor",
+        "lastName": "Demo",
+        "address": {
+          "line1": "203 Sample Avenue",
+          "city": "Exampleville",
+          "state": "ZZ",
+          "zip": "00000"
+        }
+      },
+      "estimatedTaxLiability": 6000,
+      "totalPayments": 2500,
+      "amountPaidWithExtension": 3500
+    },
+    "synthetic": true
+  }
+]

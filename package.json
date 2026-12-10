@@ -1,6 +1,6 @@
 {
   "name": "mcp-efile-mock",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Sandbox MCP server for IRS e-File (MeF) employment-tax and extension forms (941, 941-X, 944, 4868, 7004). Test data only; nothing is sent to the IRS.",
   "license": "MIT",
   "author": "Terragroupe, LLC",
