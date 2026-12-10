@@ -66,7 +66,7 @@ Use the efile-sandbox tools. Data file: data/filings.json. Work on every filing 
 Uses data/clients.json and data/filings.json.
 
 ```text
-Use the efile-sandbox tools. Data files: data/clients.json and data/filings.json. Work on every filing whose formType is "4868". Validate each one, show me a table, and wait for my OK. Then mock-submit each one once and get the acknowledgement. The sandbox adds a notice that nothing was filed and no extension was obtained. Repeat that notice in your summary. Explain any warning code in plain English. Do not change any figure to make an error go away.
+Use the efile-sandbox tools. Data files: data/clients.json and data/filings.json. Work on every filing whose formType is "4868". Validate each one, show me a table, and wait for my OK. Then mock-submit each one once and get the acknowledgement. The sandbox adds a notice that nothing was filed with the IRS and no extension was obtained. Repeat that notice in your summary, and add this sentence: "An extension is time to file, not time to pay." Explain any warning code in plain English. Do not change any figure to make an error go away.
 ```
 
 ### 7. Summarize the acknowledgements as a client status table
@@ -74,7 +74,7 @@ Use the efile-sandbox tools. Data files: data/clients.json and data/filings.json
 Uses data/clients.json and data/filings.json. Runs the whole book if you have not.
 
 ```text
-Use the efile-sandbox tools. Data files: data/clients.json and data/filings.json. If you have not already submitted the filings in this conversation, submit each filing in data/filings.json to the sandbox once, in file order: validate_return, then mock_submit_return, then get_acknowledgement. Never submit a filing a second time. Then give me a client status table with one row per filing: client name, form and period, sandbox status (Accepted or Rejected), error codes, warning codes, and one plain-English line on what to do next. Group the rows by client. End with the number of rows accepted and the number rejected. Do not change any figure to make an error go away.
+Use the efile-sandbox tools. Data files: data/clients.json and data/filings.json. If you have not already submitted the filings in this conversation, submit each filing in data/filings.json to the sandbox once, in file order: validate_return, then mock_submit_return, then get_acknowledgement. Never submit a filing a second time. Then give me a client status table with one row per filing: client name, form and period, sandbox status (Accepted or Rejected), error codes, warning codes, and one plain-English line on what to do next. Group the rows by client. For every Form 4868 row, repeat the sandbox's notice that nothing was filed with the IRS and no extension was obtained, and add this sentence: "An extension is time to file, not time to pay." End with the number of rows accepted and the number rejected. Do not change any figure to make an error go away.
 ```
 
 ### 8. Fix the rejected returns and resubmit

@@ -84,47 +84,49 @@ The prompt files and `EXPECTED.md` are not listed here. One sentence from the ho
 50. (heading) What the sandbox does not do
 51. It does not send anything to the IRS.
 52. Nothing is filed, extended or paid.
-53. It is not the efile.technology API.
-54. Its rule codes are mostly illustrative.
-55. Each result says which basis a code has.
-56. Its XML is not checked against the IRS schema.
-57. An accepted result here does not mean the IRS would accept a return.
-58. It gives no tax or legal advice.
-59. Treat every figure and every message as an illustration.
+53. Every Form 4868 result carries the sandbox's notice that nothing was filed with the IRS and no extension was obtained.
+54. An extension is time to file, not time to pay.
+55. It is not the efile.technology API.
+56. Its rule codes are mostly illustrative.
+57. Each result says which basis a code has.
+58. Its XML is not checked against the IRS schema.
+59. An accepted result here does not mean the IRS would accept a return.
+60. It gives no tax or legal advice.
+61. Treat every figure and every message as an illustration.
 
 ## Rules for the data
 
-60. (heading) Rules for the data
-61. Use test data only.
-62. Never put a real taxpayer's information or a real client's return into a prompt or a data file.
-63. Every business EIN in the book begins with `00`.
-64. Every SSN begins with `000-00`.
-65. Every row in the book is marked `"synthetic": true`.
-66. If you change the data, keep made-up names and the same ID patterns.
-67. The hosted copy refuses requests that contain real-looking identifiers.
+62. (heading) Rules for the data
+63. Use test data only.
+64. Never put a real taxpayer's information or a real client's return into a prompt or a data file.
+65. Every business EIN in the book begins with `00`.
+66. Every SSN begins with `000-00`.
+67. Every row in the book is marked `"synthetic": true`.
+68. If you change the data, keep made-up names and the same ID patterns.
+69. The hosted copy refuses requests that contain real-looking identifiers.
 
 ## Good to know
 
-68. (heading) Good to know
-69. Send only the `data` object of a filing to the sandbox.
-70. The other fields are labels for you.
-71. The sandbox rejects a second submission of a return it already accepted in the same session.
-72. That is a duplicate check.
-73. To run the book again, start a new session or a fresh local server.
-74. Your client must keep the session ID that the hosted copy gives it.
-75. Most MCP clients do this.
-76. If your assistant reports an unknown submission, start a new session and run the step again.
-77. Individual extensions carry a warning code `MOCK-W02`.
-78. The sandbox advises one test SSN, and the book uses a different one for each person.
-79. The warning is expected.
-80. Do not tell your assistant what is wrong with a return.
-81. Let it find out, then compare with `EXPECTED.md`.
+70. (heading) Good to know
+71. Send only the `data` object of a filing to the sandbox.
+72. The other fields are labels for you.
+73. The sandbox rejects a second submission of a return it already accepted in the same session.
+74. That is a duplicate check.
+75. To run the book again, start a new session or a fresh local server.
+76. Your client must keep the session ID that the hosted copy gives it.
+77. Most MCP clients do this.
+78. If your assistant reports an unknown submission, start a new session and run the step again.
+79. Individual extensions carry a warning code `MOCK-W02`.
+80. The sandbox advises one test SSN, and the book uses a different one for each person.
+81. The warning is expected.
+82. Do not tell your assistant what is wrong with a return.
+83. Let it find out, then compare with `EXPECTED.md`.
 
 ## Checking the kit
 
-82. (heading) Checking the kit
-83. The public repository for the sandbox includes a test that runs every scenario in this book and compares the answers with `EXPECTED.md`.
-84. Run it from the repository root with `npx vitest run toolkit`.
+84. (heading) Checking the kit
+85. The public repository for the sandbox includes a test that runs every scenario in this book and compares the answers with `EXPECTED.md`.
+86. Run it from the repository root with `npx vitest run toolkit`.
 
 ## Commands and settings shown in README code blocks
 

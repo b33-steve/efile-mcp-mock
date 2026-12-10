@@ -43,14 +43,14 @@ const practice = json("data/practice.json");
 const clientById = new Map(clients.map((c) => [c.clientId, c]));
 
 // ---------- EXPECTED.md ----------
-interface Expectation { id: string; client: string; form: string; outcome: "Accepted" | "Rejected" | "Not submitted"; codes: string[]; warnings: string[] }
+interface Expectation { id: string; client: string; form: string; outcome: "Accepted" | "Rejected" | "Not submitted"; codes: string[]; warnings: string[]; notice: string }
 const cells = (line: string) => line.split("|").slice(1, -1).map((c) => c.trim());
 const list = (c: string) => (c === "none" ? [] : c.split(",").map((x) => x.trim()).filter(Boolean));
 const expected = new Map<string, Expectation>();
 for (const line of read("EXPECTED.md").split("\n")) {
   if (!/^\| (S\d\d|H\d\d)/.test(line)) continue;
-  const [id, client, form, outcome, codes, warnings] = cells(line);
-  expected.set(id!, { id: id!, client: client!, form: form!, outcome: outcome as Expectation["outcome"], codes: list(codes!), warnings: list(warnings!) });
+  const [id, client, form, outcome, codes, warnings, notice] = cells(line);
+  expected.set(id!, { id: id!, client: client!, form: form!, outcome: outcome as Expectation["outcome"], codes: list(codes!), warnings: list(warnings!), notice: notice ?? "" });
 }
 /** Codes the sandbox adds only at submission time, so validate_return does not show them. */
 const SUBMIT_ONLY = new Set(["R0000-902-01", "X0000-005-01"]);
@@ -381,6 +381,53 @@ describe("the written files follow the wording rules", () => {
       for (const sentence of bare.split(/(?<=[.?!])\s+(?=[A-Z`"])/)) expect(counsel, `missing from COUNSEL-STRINGS.md: ${sentence}`).toContain(sentence);
     }
   });
+});
+
+describe("Form 4868 notice (counsel CL-352)", () => {
+  const NOT_FILED = "nothing was filed with the IRS and no extension was obtained";
+  const TIME_TO_PAY = "An extension is time to file, not time to pay.";
+  const text4868 = `${NOT_FILED}. ${TIME_TO_PAY}`;
+  it("is on every 4868 row of EXPECTED.md, and only there", () => {
+    let seen = 0;
+    for (const e of expected.values()) {
+      if (e.form.split(" ")[0] === "4868") { seen++; expect(e.notice.toLowerCase(), e.id).toContain(NOT_FILED.toLowerCase()); expect(e.notice, e.id).toContain(TIME_TO_PAY); }
+      else expect(e.notice, e.id).toBe("none");
+    }
+    expect(seen).toBeGreaterThanOrEqual(5);
+  });
+  it("matches what the sandbox itself says on every 4868 result", async () => {
+    const f = filings.find((x) => x.formType === "4868")!;
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer().connect(b);
+    const c = new Client({ name: "notice", version: "0" });
+    await c.connect(a);
+    const run = async (name: string, args: Record<string, unknown>) => JSON.parse(((await c.callTool({ name, arguments: args })).content as any)[0].text);
+    expect((await run("validate_return", { formType: "4868", data: f.data })).extensionNotice.toLowerCase()).toContain(NOT_FILED.toLowerCase());
+    const s = await run("mock_submit_return", { formType: "4868", data: f.data });
+    expect(s.extensionNotice.toLowerCase()).toContain(NOT_FILED.toLowerCase());
+    expect((await run("get_acknowledgement", { submissionId: s.submissionId })).extensionNotice.toLowerCase()).toContain(NOT_FILED.toLowerCase());
+    await c.close();
+  });
+  it("is in the README", () => {
+    const readme = read("README.md");
+    expect(readme).toContain(NOT_FILED);
+    expect(readme).toContain(TIME_TO_PAY);
+    expect(readme).toMatch(/Form 4868/);
+  });
+  it("is in every prompt that submits 4868 returns, in all three prompt files", () => {
+    for (const rel of ["prompts/claude-code.md", "prompts/claude-desktop.md", "prompts/codex.md"]) {
+      const blocks = [...read(rel).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]!);
+      const with4868 = blocks.filter((b) => /4868/.test(b) && /mock-submit|mock_submit_return|submit each filing/.test(b));
+      expect(with4868.length, rel).toBeGreaterThanOrEqual(2); // prompt 6 and prompt 7
+      for (const b of with4868) { expect(b, rel).toContain(NOT_FILED); expect(b, rel).toContain(TIME_TO_PAY); }
+    }
+  });
+  it("is in COUNSEL-STRINGS.md", () => {
+    const c = read("COUNSEL-STRINGS.md");
+    expect(c).toContain(TIME_TO_PAY);
+    expect(c).toContain(NOT_FILED);
+  });
+  void text4868;
 });
 
 describe("the hosted page", () => {

@@ -66,6 +66,7 @@ Open `EXPECTED.md`. Compare each outcome and rule code with what your assistant 
 ## What the sandbox does not do
 
 - It does not send anything to the IRS. Nothing is filed, extended or paid.
+- Every Form 4868 result carries the sandbox's notice that nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay.
 - It is not the efile.technology API.
 - Its rule codes are mostly illustrative. Each result says which basis a code has.
 - Its XML is not checked against the IRS schema.

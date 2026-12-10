@@ -12,29 +12,30 @@ Do not share this file with your assistant before it has run a prompt. Let it fi
 - The filings in `data/filings.json` were validated, submitted once and acknowledged, in file order.
 - The special cases, then the corrections, were run after the book in the same session.
 - The sandbox rejects a second submission of a return it already accepted in the same session. If you run the book twice in one session, the second run shows duplicate rejections. Start a new session or a fresh local server to repeat a run.
+- Every Form 4868 result carries the sandbox's notice that nothing was filed with the IRS and no extension was obtained, even when the return is accepted or not submitted. The Notice column repeats it, with the reminder that an extension is time to file, not time to pay.
 - Warnings do not stop a return from being accepted. They are listed so you can check that your assistant reports them.
 - A warning on the same return can differ between `validate_return` and the acknowledgement. The acknowledgement lists all of them.
 
 ## The client book
 
-| ID | Client | Form | Outcome | Reject codes | Warning codes |
-|---|---|---|---|---|---|
-| S01 | Example Bakery LLC | 941 (Q3) | Accepted | none | F941-012-RND |
-| S02 | Sample Plumbing Inc | 941 (Q3) | Accepted | none | none |
-| S03 | Sample Plumbing Inc | 7004 | Accepted | none | none |
-| S04 | Demo Dental Group PC | 941 (Q3) | Rejected | F941-033 | none |
-| S05 | Demo Dental Group PC | 7004 | Rejected | F7004-009 | none |
-| S06 | Practice Landscaping LLC | 941 (Q3) | Rejected | F941-032 | none |
-| S07 | Practice Landscaping LLC | 7004 | Accepted | none | none |
-| S08 | Mock Marketing Studio LLC | 941 (Q3) | Rejected | F941-017 | none |
-| S09 | Example Florist LLC | 944 | Accepted | none | none |
-| S10 | Sample Auto Repair LLC | 941 (Q2) | Accepted | none | none |
-| S11 | Sample Auto Repair LLC | 941-X (Q2) | Accepted | none | F941X-W10 |
-| S12 | Demo Consulting Group LLC | 944 | Rejected | F944-051 | none |
-| S13 | Mock Marketing Studio LLC | 941-X (Q2) | Rejected | F941X-002 | F941X-W10, R941X-W01 |
-| S14 | Alex Example | 4868 | Accepted | none | MOCK-W02 |
-| S15 | Jamie Sample and Casey Sample | 4868 | Accepted | none | MOCK-W02 |
-| S16 | Taylor Demo | 4868 | Rejected | F4868-003 | MOCK-W02 |
+| ID | Client | Form | Outcome | Reject codes | Warning codes | Notice |
+|---|---|---|---|---|---|---|
+| S01 | Example Bakery LLC | 941 (Q3) | Accepted | none | F941-012-RND | none |
+| S02 | Sample Plumbing Inc | 941 (Q3) | Accepted | none | none | none |
+| S03 | Sample Plumbing Inc | 7004 | Accepted | none | none | none |
+| S04 | Demo Dental Group PC | 941 (Q3) | Rejected | F941-033 | none | none |
+| S05 | Demo Dental Group PC | 7004 | Rejected | F7004-009 | none | none |
+| S06 | Practice Landscaping LLC | 941 (Q3) | Rejected | F941-032 | none | none |
+| S07 | Practice Landscaping LLC | 7004 | Accepted | none | none | none |
+| S08 | Mock Marketing Studio LLC | 941 (Q3) | Rejected | F941-017 | none | none |
+| S09 | Example Florist LLC | 944 | Accepted | none | none | none |
+| S10 | Sample Auto Repair LLC | 941 (Q2) | Accepted | none | none | none |
+| S11 | Sample Auto Repair LLC | 941-X (Q2) | Accepted | none | F941X-W10 | none |
+| S12 | Demo Consulting Group LLC | 944 | Rejected | F944-051 | none | none |
+| S13 | Mock Marketing Studio LLC | 941-X (Q2) | Rejected | F941X-002 | F941X-W10, R941X-W01 | none |
+| S14 | Alex Example | 4868 | Accepted | none | MOCK-W02 | Nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay. |
+| S15 | Jamie Sample and Casey Sample | 4868 | Accepted | none | MOCK-W02 | Nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay. |
+| S16 | Taylor Demo | 4868 | Rejected | F4868-003 | MOCK-W02 | Nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay. |
 
 ### Why each return is rejected
 
@@ -57,12 +58,12 @@ Do not share this file with your assistant before it has run a prompt. Let it fi
 
 These come from `data/mock-hooks.json`. Run them after the book.
 
-| ID | Client | Form | Outcome | Reject codes | Warning codes |
-|---|---|---|---|---|---|
-| H01 | Example Bakery LLC | 941 (Q3) | Rejected | R0000-902-01 | F941-012-RND |
-| H02 | Example Bakery LLC | 941 (Q2) | Rejected | X0000-005-01 | none |
-| H03 | Alex Example | 4868 | Not submitted | SCHEMA | none |
-| H04 | Example Florist LLC | 944 | Rejected | R0000-183-01 | none |
+| ID | Client | Form | Outcome | Reject codes | Warning codes | Notice |
+|---|---|---|---|---|---|---|
+| H01 | Example Bakery LLC | 941 (Q3) | Rejected | R0000-902-01 | F941-012-RND | none |
+| H02 | Example Bakery LLC | 941 (Q2) | Rejected | X0000-005-01 | none | none |
+| H03 | Alex Example | 4868 | Not submitted | SCHEMA | none | Nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay. |
+| H04 | Example Florist LLC | 944 | Rejected | R0000-183-01 | none | none |
 
 - H01: The same Q3 return as S01, sent again after S01 was accepted. The sandbox rejects it as a duplicate.
 - H02: A valid return sent with the `forceReject` test hook. The rejection comes from the hook, not from the data.
@@ -73,14 +74,14 @@ These come from `data/mock-hooks.json`. Run them after the book.
 
 These come from `data/corrections.json`. Run them after the book. Each fixes a rejected return from the book. S12 has no correction because it needs a different form.
 
-| ID | Client | Form | Outcome | Reject codes | Warning codes |
-|---|---|---|---|---|---|
-| S04-fix | Demo Dental Group PC | 941 (Q3) | Accepted | none | none |
-| S05-fix | Demo Dental Group PC | 7004 | Accepted | none | none |
-| S06-fix | Practice Landscaping LLC | 941 (Q3) | Accepted | none | none |
-| S08-fix | Mock Marketing Studio LLC | 941 (Q3) | Accepted | none | none |
-| S13-fix | Mock Marketing Studio LLC | 941-X (Q2) | Accepted | none | F941X-W10, R941X-W01 |
-| S16-fix | Taylor Demo | 4868 | Accepted | none | MOCK-W02 |
+| ID | Client | Form | Outcome | Reject codes | Warning codes | Notice |
+|---|---|---|---|---|---|---|
+| S04-fix | Demo Dental Group PC | 941 (Q3) | Accepted | none | none | none |
+| S05-fix | Demo Dental Group PC | 7004 | Accepted | none | none | none |
+| S06-fix | Practice Landscaping LLC | 941 (Q3) | Accepted | none | none | none |
+| S08-fix | Mock Marketing Studio LLC | 941 (Q3) | Accepted | none | none | none |
+| S13-fix | Mock Marketing Studio LLC | 941-X (Q2) | Accepted | none | F941X-W10, R941X-W01 | none |
+| S16-fix | Taylor Demo | 4868 | Accepted | none | MOCK-W02 | Nothing was filed with the IRS and no extension was obtained. An extension is time to file, not time to pay. |
 
 ## Totals for the book
 
