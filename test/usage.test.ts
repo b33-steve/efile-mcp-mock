@@ -265,3 +265,97 @@ describe("every event field takes only its listed values", () => {
     expect(seen).toBeGreaterThan(1000);
   });
 });
+
+describe("waitUntil: the send finishes after the response", () => {
+  const on = () => true;
+  const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const settled = async (p: Promise<unknown>) => (await Promise.race([p.then(() => true), tick(0).then(() => false)])) as boolean;
+
+  it("hands one promise per event to waitUntil, synchronously, before any await in the caller", () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    const track = vi.fn<TrackFn>(async () => undefined);
+    const r = createUsageReporter({ track, enabled: on, waitUntil });
+    r.sessionStart("claude-code-2");
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    r.toolCall({ tool: "validate_return", form: "941", error: null });
+    r.toolCall({ tool: "get_acknowledgement", form: "none", error: "not_found" });
+    expect(waitUntil).toHaveBeenCalledTimes(3);
+    for (const [p] of waitUntil.mock.calls) expect(typeof (p as Promise<unknown>).then).toBe("function");
+  });
+
+  it("the promise stays pending while track runs and settles when it finishes", async () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    let finish!: () => void;
+    const track = vi.fn<TrackFn>(() => new Promise<void>((res) => (finish = res)));
+    createUsageReporter({ track, enabled: on, waitUntil, timeoutMs: 5000 }).toolCall({ tool: "validate_return", form: "941", error: null });
+    const p = waitUntil.mock.calls[0]![0];
+    await tick(10);
+    expect(await settled(p)).toBe(false);
+    finish();
+    expect(await settled(p)).toBe(true);
+  });
+
+  it("the promise includes loading the analytics module, not only the track call", async () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    let release!: (t: TrackFn) => void;
+    const track = vi.fn<TrackFn>(async () => undefined);
+    createUsageReporter({ enabled: on, waitUntil, timeoutMs: 5000, load: () => new Promise<TrackFn>((res) => (release = res)) }).sessionStart("cursor-0");
+    await tick(10);
+    expect(await settled(waitUntil.mock.calls[0]![0])).toBe(false);
+    release(track);
+    await waitUntil.mock.calls[0]![0];
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the timeout: a hanging track settles the promise after timeoutMs", async () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    createUsageReporter({ track: () => new Promise<void>(() => undefined), enabled: on, waitUntil, timeoutMs: 25 }).toolCall({ tool: "validate_return", form: "941", error: null });
+    const t0 = Date.now();
+    await waitUntil.mock.calls[0]![0];
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(20);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
+  it("the promise never rejects, whatever track or the loader does", async () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    createUsageReporter({ track: async () => { throw new Error("x"); }, enabled: on, waitUntil }).toolCall({ tool: "validate_return", form: "941", error: null });
+    createUsageReporter({ track: () => { throw new Error("y"); }, enabled: on, waitUntil }).toolCall({ tool: "validate_return", form: "941", error: null });
+    createUsageReporter({ enabled: on, waitUntil, load: async () => { throw new Error("z"); } }).sessionStart("cursor");
+    expect(waitUntil).toHaveBeenCalledTimes(3);
+    for (const [p] of waitUntil.mock.calls) await expect(p).resolves.toBeUndefined();
+  });
+
+  it("flag off: waitUntil is not called", () => {
+    const waitUntil = vi.fn<(p: Promise<unknown>) => void>();
+    const r = createUsageReporter({ track: async () => undefined, enabled: () => false, waitUntil });
+    r.sessionStart("cursor");
+    r.toolCall({ tool: "validate_return", form: "941", error: null });
+    expect(waitUntil).not.toHaveBeenCalled();
+  });
+
+  it("a waitUntil that throws does not escape and the event is still sent", () => {
+    const track = vi.fn<TrackFn>(async () => undefined);
+    const r = createUsageReporter({ track, enabled: on, waitUntil: () => { throw new Error("no context"); } });
+    expect(() => r.toolCall({ tool: "validate_return", form: "941", error: null })).not.toThrow();
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it("the default uses @vercel/functions waitUntil, which reads the Vercel request context", () => {
+    const ctxWaitUntil = vi.fn();
+    const sym = Symbol.for("@vercel/request-context");
+    (globalThis as any)[sym] = { get: () => ({ waitUntil: ctxWaitUntil }) };
+    try {
+      createUsageReporter({ track: async () => undefined, enabled: on }).toolCall({ tool: "validate_return", form: "941", error: null });
+      expect(ctxWaitUntil).toHaveBeenCalledTimes(1);
+      expect(typeof ctxWaitUntil.mock.calls[0]![0].then).toBe("function");
+    } finally {
+      delete (globalThis as any)[sym];
+    }
+  });
+
+  it("with no Vercel context (local, tests) the default is a harmless no-op", () => {
+    const track = vi.fn<TrackFn>(async () => undefined);
+    expect(() => createUsageReporter({ track, enabled: on }).toolCall({ tool: "validate_return", form: "941", error: null })).not.toThrow();
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+});

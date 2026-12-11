@@ -7,9 +7,9 @@ import { base941 } from "./fixtures.js";
 const URL_ = "https://mcp.example.test/mcp";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
 
-function setup(opts: { enabled?: boolean; track?: TrackFn } = {}) {
+function setup(opts: { enabled?: boolean; track?: TrackFn; waitUntil?: (p: Promise<unknown>) => void } = {}) {
   const track = vi.fn<TrackFn>(opts.track ?? (async () => undefined));
-  const usage = createUsageReporter({ track, enabled: () => opts.enabled ?? true, maxPerMinute: 100000 });
+  const usage = createUsageReporter({ track, enabled: () => opts.enabled ?? true, maxPerMinute: 100000, waitUntil: opts.waitUntil });
   const handler = createMcpHandler(new SessionStore(), usage);
   const post = (body: unknown, extra: Record<string, string> = {}) =>
     handler(new Request(URL_, { method: "POST", headers: { ...HEADERS, ...extra }, body: JSON.stringify(body) }));
@@ -165,6 +165,28 @@ describe("hosted usage events", () => {
     } finally {
       spies.forEach((s) => s.mockRestore());
     }
+  });
+
+  it("each event's promise is registered with waitUntil before the response is returned", async () => {
+    const registered: Promise<unknown>[] = [];
+    const { post, init, call } = setup({ waitUntil: (p) => void registered.push(p) });
+    await init({ name: "claude-code", version: "2" });
+    expect(registered).toHaveLength(1);
+    await call("validate_return", { formType: "941", data: base941() });
+    expect(registered).toHaveLength(2);
+    await call("get_acknowledgement", { submissionId: "00000020263359999999" });
+    expect(registered).toHaveLength(3);
+    await post({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    expect(registered).toHaveLength(3);
+    await expect(Promise.all(registered)).resolves.toBeDefined();
+  });
+
+  it("the response does not wait for the registered promise", async () => {
+    const { call } = setup({ track: () => new Promise<void>(() => undefined), waitUntil: () => undefined });
+    const t0 = Date.now();
+    const r = await call("validate_return", { formType: "941", data: base941() });
+    expect(r.res.status).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(1000);
   });
 
   it("the default handler with the flag unset does not touch @vercel/analytics", async () => {
