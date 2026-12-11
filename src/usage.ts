@@ -15,7 +15,13 @@
  *
  * Off unless the environment variable USAGE_EVENTS is exactly "on". Fire-and-forget: a failure, a slow call or a missing
  * module never reaches the tool call.
+ *
+ * A Vercel function can be frozen as soon as the response is sent, which would drop a send still in flight. So each
+ * send is handed to waitUntil (from @vercel/functions) synchronously, before the handler returns. That keeps the
+ * function alive until the send ends or the timeout passes, without the request waiting for it. Outside Vercel
+ * (local runs, tests) waitUntil does nothing.
  */
+import { waitUntil as vercelWaitUntil } from "@vercel/functions";
 import { FORM_IDS } from "./registry.js";
 
 export const USAGE_TOOLS = ["list_supported_forms", "validate_return", "build_return_xml", "mock_submit_return", "get_acknowledgement"] as const;
@@ -153,6 +159,8 @@ export interface ReporterOptions {
   /** Per-instance cap, so a flood of requests cannot run up the event count. Default 600 a minute. */
   maxPerMinute?: number;
   now?: () => number;
+  /** Inject waitUntil (tests). Default: waitUntil from @vercel/functions. */
+  waitUntil?: (promise: Promise<unknown>) => unknown;
 }
 
 const loadVercelTrack = async (): Promise<TrackFn> => (await import("@vercel/analytics/server")).track as TrackFn;
@@ -185,10 +193,17 @@ export function createUsageReporter(opts: ReporterOptions = {}): UsageReporter {
         timer = setTimeout(resolve, timeoutMs);
         timer.unref?.();
       });
-      void Promise.race([run, timeout])
+      // Never rejects, never waits longer than timeoutMs.
+      const done = Promise.race([run, timeout])
         .catch(() => undefined)
-        .finally(() => clearTimeout(timer));
-      run.catch(() => undefined);
+        .finally(() => clearTimeout(timer))
+        .then(() => undefined);
+      try {
+        // Synchronous, so it is registered before the handler returns the response.
+        (opts.waitUntil ?? vercelWaitUntil)(done);
+      } catch {
+        // No request context (local run) or an odd runtime: the send is still attempted, just not kept alive.
+      }
     } catch {
       // Analytics must never affect a tool call.
     }

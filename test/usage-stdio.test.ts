@@ -40,7 +40,7 @@ describe("local stdio package sends nothing", () => {
       if (seen.has(file)) return;
       seen.add(file);
       const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/@vercel\/analytics|usage\.js|USAGE_EVENTS/);
+      expect(text, file).not.toMatch(/@vercel\/analytics|@vercel\/functions|usage\.js|USAGE_EVENTS/);
       for (const m of text.matchAll(/from\s+"(\.[^"]+)"/g)) visit(join(dirname(file), m[1]!.replace(/\.js$/, ".ts")));
     };
     visit(join(root, "src/index.ts"));
