@@ -1,6 +1,6 @@
 # Security policy
 
-**This is a mock server.** It does not file with the IRS, does not connect to any IRS system, makes no network calls at runtime, and is for test data only. It stores nothing on disk.
+**This is a mock server.** It does not file with the IRS, does not connect to any IRS system, and is for test data only. The local npm package makes no network calls at runtime. Neither copy stores anything on disk. On the hosted sandbox, request contents are not logged. We count anonymous usage (which tool, a known AI client name, form type and error type) to improve the sandbox; the counts include no IP addresses or request contents.
 
 ## Reporting a vulnerability
 

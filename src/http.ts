@@ -7,12 +7,17 @@
  * Sessions expire after 30 idle minutes and the number of sessions and submissions is capped, so memory stays bounded.
  * A request with no session id gets a fresh empty store that is not kept, so nothing is shared between such requests.
  * An acknowledgement may be gone later: state is in the memory of one server instance.
+ *
+ * Usage counts (usage.ts): only when the environment variable USAGE_EVENTS is exactly "on". Counts of sessions started,
+ * tool calls by tool and form type, AI client name, and error class. No request contents. Hosted only: the local stdio
+ * package never imports this file.
  */
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createServer } from "./server.js";
 import { MockMef } from "./mockMef.js";
 import { SessionStore } from "./sessions.js";
 import { findRealIdentifier, GUARD_MESSAGE } from "./guard.js";
+import { classifyResponse, formOf, hostedUsage, normalizeClient, type UsageReporter } from "./usage.js";
 
 export const MAX_BODY_BYTES = 256 * 1024;
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -32,11 +37,11 @@ const rpcError = (code: number, message: string, status: number, id: unknown = n
   jsonResponse({ jsonrpc: "2.0", error: { code, message }, id }, status);
 
 /** Build a request handler around a session store. `handleMcpRequest` below is the one the hosted function uses. */
-export function createMcpHandler(sessions: SessionStore): (req: Request) => Promise<Response> {
-  return (req) => handle(req, sessions);
+export function createMcpHandler(sessions: SessionStore, usage: UsageReporter = hostedUsage): (req: Request) => Promise<Response> {
+  return (req) => handle(req, sessions, usage);
 }
 
-async function handle(req: Request, sessions: SessionStore): Promise<Response> {
+async function handle(req: Request, sessions: SessionStore, usage: UsageReporter): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const sessionHeader = req.headers.get("mcp-session-id");
   if (sessionHeader !== null && !SESSION_ID.test(sessionHeader)) return rpcError(-32600, "Invalid Mcp-Session-Id.", 400);
@@ -59,10 +64,14 @@ async function handle(req: Request, sessions: SessionStore): Promise<Response> {
   }
   if (Array.isArray(parsed)) return rpcError(-32600, "Batch requests are not supported by the hosted sandbox.", 400);
 
-  const msg = parsed as { method?: unknown; id?: unknown; params?: { arguments?: unknown } };
+  const msg = parsed as { method?: unknown; id?: unknown; params?: { arguments?: unknown; name?: unknown; clientInfo?: { name?: unknown; version?: unknown } } };
+  // Usage counts. Only the tool name and form type from the request are looked at, and only to pick from closed lists.
+  const countToolCall = (error: string | null, form: string = formOf(msg.params?.arguments)) =>
+    usage.toolCall({ tool: String(msg.params?.name), form, error });
   if (msg.method === "tools/call") {
     const hit = findRealIdentifier(msg.params?.arguments);
     if (hit) {
+      countToolCall("identifier_guard");
       return jsonResponse({
         jsonrpc: "2.0",
         id: msg.id ?? null,
@@ -96,8 +105,15 @@ async function handle(req: Request, sessions: SessionStore): Promise<Response> {
     for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
     headers.set("Cache-Control", "no-store");
     if (isInitialize && sessionId) headers.set("Mcp-Session-Id", sessionId);
+    if (isInitialize && res.status === 200) usage.sessionStart(normalizeClient(msg.params?.clientInfo?.name, msg.params?.clientInfo?.version));
+    if (msg.method === "tools/call") {
+      const args = msg.params?.arguments as { submissionId?: unknown } | undefined;
+      const form = msg.params?.name === "get_acknowledgement" && typeof args?.submissionId === "string" ? mef.getFormType(args.submissionId) ?? "none" : formOf(args);
+      countToolCall(classifyResponse(res.status, body), form);
+    }
     return new Response(body, { status: res.status, headers });
   } catch {
+    if (msg.method === "tools/call") countToolCall("internal");
     return rpcError(-32603, "Internal error", 500, msg.id ?? null);
   } finally {
     await server.close().catch(() => undefined);
