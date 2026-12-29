@@ -80,7 +80,7 @@ MOCK_PREFIX +
           ...PLANNED_FORMS,
           ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this sandbox", note: "Not modeled in this version of the sandbox; intentionally not exposed" })),
         ],
-        filerNote: "941, 941-X, 940 and 944 `filer` takes ein, businessName and optionally tradeName and address {line1, city, state (2 letters), zip (5 digits)}; the address is written to the illustrative ReturnHeader Filer USAddress. Other filer keys are ignored with a FILER-IGNORED warning.",
+        filerNote: "941, 941-X and 944 `filer` takes ein, businessName and optionally tradeName and address {line1, city, state (2 letters), zip (5 digits)}; the address is written to the illustrative ReturnHeader Filer USAddress. Other filer keys are ignored with a FILER-IGNORED warning.",
         headerFields: fieldList(headerSchema),
         headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the sandbox treats the return as a default test transmission. Test EINs must begin 00.",
       }),
