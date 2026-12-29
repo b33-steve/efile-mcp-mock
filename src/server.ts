@@ -39,7 +39,7 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submissions. A session is dropped after 30 idle minutes, and a submission may be gone on a later call. The acknowledgement outcome is still returned from the submission ID; if get_acknowledgement cannot find an ID, submit again.";
+  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submissions. A session is dropped after 30 idle minutes, and a submission may be gone on a later call. The acknowledgement outcome is still returned from the submission ID; if get_acknowledgement says the ID was not issued or was changed, use the exact submission ID that mock_submit_return returned.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
