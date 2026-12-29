@@ -11,7 +11,7 @@ import { money, nonNegMoney, toCents, fromCents, fmt, mulRate, isoDate } from ".
 import { err, type FormDef, type Issue } from "../types.js";
 import { wrapReturn, type XNode } from "../xml.js";
 import { headerNodes } from "../header.js";
-import { filerSchema, checkStated, headerField, SS_RATE, MEDICARE_RATE, ADDL_MEDICARE_RATE, refundSchema, checkRefund } from "./shared.js";
+import { filerSchema, filerNodes, checkStated, headerField, SS_RATE, MEDICARE_RATE, ADDL_MEDICARE_RATE, refundSchema, checkRefund } from "./shared.js";
 
 /** One 941-X row: amount as corrected vs amount originally reported (or as last corrected). */
 const row = z.object({ corrected: nonNegMoney, previous: nonNegMoney }).strict();
@@ -148,7 +148,7 @@ function xml941X(d: Data941X, c: Record<string, number | string>, timestamp: str
       ["TaxYr", d.taxYear],
       ["QuarterNum", d.quarter],
       ["TaxPeriodEndDt", `${d.taxYear}-${lastDay}`],
-      ["Filer", [["EIN", d.filer.ein], ["BusinessNameLine1Txt", d.filer.businessName]]],
+      ["Filer", filerNodes(d.filer)],
     ],
     body,
     timestamp,

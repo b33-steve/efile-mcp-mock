@@ -13,7 +13,7 @@ import { nonNegMoney, toCents, fromCents, fmt, isoDate } from "../money.js";
 import { err, type FormDef, type Issue } from "../types.js";
 import { wrapReturn, type XNode } from "../xml.js";
 import { headerNodes } from "../header.js";
-import { filerSchema, ssMedicareInputs, ssMedicare, checkStated, adjMoney, headerField, dailyLiability, checkDaily, form8974Schema, check8974, refundSchema, checkRefund, thirdPartyDesigneeSchema } from "./shared.js";
+import { filerSchema, filerNodes, ssMedicareInputs, ssMedicare, checkStated, adjMoney, headerField, dailyLiability, checkDaily, form8974Schema, check8974, refundSchema, checkRefund, thirdPartyDesigneeSchema } from "./shared.js";
 
 export const schema944 = z
   .object({
@@ -167,7 +167,7 @@ function xml944(d: Data944, c: Record<string, number | string>, timestamp: strin
   ];
   return wrapReturn(
     "944",
-    [...headerNodes(d.header), ["TaxYr", d.taxYear], ["TaxPeriodEndDt", `${d.taxYear}-12-31`], ["Filer", [["EIN", d.filer.ein], ["BusinessNameLine1Txt", d.filer.businessName]]]],
+    [...headerNodes(d.header), ["TaxYr", d.taxYear], ["TaxPeriodEndDt", `${d.taxYear}-12-31`], ["Filer", filerNodes(d.filer)]],
     body,
     timestamp,
   );

@@ -10,7 +10,7 @@ import { einSchema, money, nonNegMoney, toCents, fromCents, fmt } from "../money
 import { err, type FormDef, type Issue } from "../types.js";
 import { wrapReturn, type XNode } from "../xml.js";
 import { headerNodes } from "../header.js";
-import { filerSchema, ssMedicareInputs, ssMedicare, checkStated, adjMoney, headerField, dailyLiability, checkDaily, sumCents, form8974Schema, check8974, refundSchema, checkRefund } from "./shared.js";
+import { filerSchema, filerNodes, ssMedicareInputs, ssMedicare, checkStated, adjMoney, headerField, dailyLiability, checkDaily, sumCents, form8974Schema, check8974, refundSchema, checkRefund } from "./shared.js";
 
 /** Schedule B (Form 941): daily tax liability for each month of the quarter. Index 0 = day 1. */
 export const scheduleBSchema = z.object({ month1: dailyLiability, month2: dailyLiability, month3: dailyLiability }).strict();
@@ -298,7 +298,7 @@ function xml941(d: Data941, c: Record<string, number | string>, timestamp: strin
       ["TaxYr", d.taxYear],
       ["QuarterNum", d.quarter],
       ["TaxPeriodEndDt", `${d.taxYear}-${lastDay}`],
-      ["Filer", [["EIN", d.filer.ein], ["BusinessNameLine1Txt", d.filer.businessName]]],
+      ["Filer", filerNodes(d.filer)],
     ],
     body,
     timestamp,

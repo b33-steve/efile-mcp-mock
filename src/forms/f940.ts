@@ -7,7 +7,7 @@ import { z } from "zod";
 import { nonNegMoney, toCents, fromCents, fmt, mulRate } from "../money.js";
 import { err, type FormDef, type Issue } from "../types.js";
 import { wrapReturn, type XNode } from "../xml.js";
-import { filerSchema, checkStated, FUTA_NET_RATE } from "./shared.js";
+import { filerSchema, filerNodes, checkStated, FUTA_NET_RATE } from "./shared.js";
 
 export const schema940 = z
   .object({
@@ -106,7 +106,7 @@ function xml940(d: Data940, c: Record<string, number | string>, timestamp: strin
   ];
   return wrapReturn(
     "940",
-    [["TaxYr", d.taxYear], ["TaxPeriodEndDt", `${d.taxYear}-12-31`], ["Filer", [["EIN", d.filer.ein], ["BusinessNameLine1Txt", d.filer.businessName]]]],
+    [["TaxYr", d.taxYear], ["TaxPeriodEndDt", `${d.taxYear}-12-31`], ["Filer", filerNodes(d.filer)]],
     body,
     timestamp,
   );

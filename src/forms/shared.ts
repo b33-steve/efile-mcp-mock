@@ -2,19 +2,46 @@ import { z } from "zod";
 import { einSchema, money, nonNegMoney, toCents, mulRate, fmt, routingSchema, accountSchema, daysInMonth } from "../money.js";
 import { headerSchema } from "../header.js";
 import { err, type Issue } from "../types.js";
+import type { XNode } from "../xml.js";
 
 export const SS_RATE = 0.124;
 export const MEDICARE_RATE = 0.029;
 export const ADDL_MEDICARE_RATE = 0.009;
 export const FUTA_NET_RATE = 0.006;
 
-export const filerSchema = z.object({
-  ein: einSchema,
-  businessName: z.string().trim().min(1).max(60),
-  tradeName: z.string().trim().max(60).optional(),
-});
+/** Business address of the filer (illustrative US address block; same field names as the 4868 and 7004 inputs). */
+export const filerAddressSchema = z
+  .object({
+    line1: z.string().trim().min(1).max(35),
+    city: z.string().trim().min(1).max(22),
+    state: z.string().regex(/^[A-Z]{2}$/, "2-letter state code"),
+    zip: z.string().regex(/^\d{5}$/, "5-digit ZIP"),
+  })
+  .strict();
+
+/** Strict so an unrecognized key (for example a differently named address object) is an error, not silently dropped. */
+export const filerSchema = z
+  .object({
+    ein: einSchema,
+    businessName: z.string().trim().min(1).max(60),
+    tradeName: z.string().trim().max(60).optional(),
+    address: filerAddressSchema.optional(),
+  })
+  .strict();
 
 export type Filer = z.infer<typeof filerSchema>;
+
+/** ReturnHeader Filer children for the 94x forms: EIN, business name (line 2 = trade name), and USAddress when supplied. */
+export function filerNodes(f: Filer): XNode[] {
+  return [
+    ["EIN", f.ein],
+    ["BusinessNameLine1Txt", f.businessName],
+    ...(f.tradeName ? ([["BusinessNameLine2Txt", f.tradeName]] as XNode[]) : []),
+    ...(f.address
+      ? ([["USAddress", [["AddressLine1Txt", f.address.line1], ["CityNm", f.address.city], ["StateAbbreviationCd", f.address.state], ["ZIPCd", f.address.zip]]]] as XNode[])
+      : []),
+  ];
+}
 
 /** Check a caller-stated total against the recomputed one (cents). >$1 is an error, 1c..$1 a warning. */
 export function checkStated(
