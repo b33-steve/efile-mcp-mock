@@ -19,7 +19,7 @@ function submit(mef: MockMef, data: ReturnType<typeof base941>, forceReject = fa
 }
 
 describe("MockMef flows", () => {
-  it("accepts a valid return with a 20-digit submission id", () => {
+  it("accepts a valid return with a 20-character submission id (13 digits + 7 lowercase letters or digits)", () => {
     const mef = new MockMef({ now: fixedNow });
     const s = submit(mef, base941());
     expect(s.submissionId).toMatch(/^000000\d{7}[a-h][0-9a-z]{6}$/);

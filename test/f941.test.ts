@@ -168,8 +168,23 @@ describe("filer business address", () => {
     expect(xml).not.toContain("USAddress");
   });
 
-  it("rejects an unrecognized filer key instead of silently dropping it", () => {
-    const r = validateReturn("941", { ...base941(), filer: { ...base941().filer, businessAddress: address } });
-    expect(r.valid).toBe(false);
+  it("accepts an unrecognized filer key, ignores it and warns without failing", () => {
+    for (const [ft, base] of [["941", base941()], ["944", base944()], ["940", base940()]] as const) {
+      const data = { ...base, filer: { ...base.filer, businessAddress: address, street: "x" } };
+      const r = validateReturn(ft, data);
+      expect(r.valid, ft).toBe(true);
+      const w = r.warnings.find((x) => x.code === "FILER-IGNORED");
+      expect(w, ft).toBeDefined();
+      expect(w!.fields).toEqual(["filer.businessAddress", "filer.street"]);
+      expect(w!.message).toContain("filer.address");
+      const built = buildReturnXml(ft, data);
+      expect(built.xml, ft).not.toBeNull();
+      expect(built.xml).not.toContain("USAddress");
+      expect(built.validation.warnings.map((x) => x.code)).toContain("FILER-IGNORED");
+    }
+  });
+
+  it("does not warn when the filer keys are all known", () => {
+    expect(validateReturn("941", { ...base941(), filer: { ...base941().filer, address, tradeName: "T" } }).warnings.map((x) => x.code)).not.toContain("FILER-IGNORED");
   });
 });

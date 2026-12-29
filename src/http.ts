@@ -6,7 +6,8 @@
  * has its own in-memory MockMef (see sessions.ts), so people using the hosted copy at the same time never collide.
  * Sessions expire after 30 idle minutes and the number of sessions and submissions is capped, so memory stays bounded.
  * A request with no session id gets a fresh empty store that is not kept, so nothing is shared between such requests.
- * An acknowledgement may be gone later: state is in the memory of one server instance.
+ * Submission details may be gone later: state is in the memory of one server instance. The final acknowledgement outcome is
+ * recoverable from the checksummed submission ID (see mockMef.ts).
  *
  * Usage counts (usage.ts): only when the environment variable USAGE_EVENTS is exactly "on". Counts of sessions started,
  * tool calls by tool and form type, AI client name, and error class. No request contents. Hosted only: the local stdio

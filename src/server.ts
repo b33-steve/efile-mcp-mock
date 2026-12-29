@@ -80,7 +80,7 @@ MOCK_PREFIX +
           ...PLANNED_FORMS,
           ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this sandbox", note: "Not modeled in this version of the sandbox; intentionally not exposed" })),
         ],
-        filerNote: "941, 941-X, 940 and 944 `filer` takes ein, businessName and optionally tradeName and address {line1, city, state (2 letters), zip (5 digits)}; the address is written to the illustrative ReturnHeader Filer USAddress. Other filer keys are rejected.",
+        filerNote: "941, 941-X, 940 and 944 `filer` takes ein, businessName and optionally tradeName and address {line1, city, state (2 letters), zip (5 digits)}; the address is written to the illustrative ReturnHeader Filer USAddress. Other filer keys are ignored with a FILER-IGNORED warning.",
         headerFields: fieldList(headerSchema),
         headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the sandbox treats the return as a default test transmission. Test EINs must begin 00.",
       }),
@@ -148,7 +148,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Submit a return to the in-memory sandbox MeF (the submitted return never leaves this process and is not persisted after exit). Returns a 20-character submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
+        "Submit a return to the in-memory sandbox MeF (the submitted return never leaves this process and is not persisted after exit). Returns a 20-character submission ID (13 digits + 7 lowercase letters or digits, as in MeF), a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
       inputSchema: {
         formType,
         data,

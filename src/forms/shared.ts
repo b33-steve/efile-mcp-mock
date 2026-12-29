@@ -19,16 +19,22 @@ export const filerAddressSchema = z
   })
   .strict();
 
-/** Strict so an unrecognized key (for example a differently named address object) is an error, not silently dropped. */
-export const filerSchema = z
-  .object({
-    ein: einSchema,
-    businessName: z.string().trim().min(1).max(60),
-    tradeName: z.string().trim().max(60).optional(),
-    address: filerAddressSchema.optional(),
-  })
-  .strict();
+/** Not strict (existing clients may send extra keys); unknown keys are dropped and reported by ignoredFilerKeys as a warning. */
+export const filerSchema = z.object({
+  ein: einSchema,
+  businessName: z.string().trim().min(1).max(60),
+  tradeName: z.string().trim().max(60).optional(),
+  address: filerAddressSchema.optional(),
+});
 
+const FILER_KEYS: ReadonlySet<string> = new Set(Object.keys(filerSchema.shape));
+
+/** Keys in the raw `filer` input that the schema does not know (and therefore ignores). */
+export function ignoredFilerKeys(data: unknown): string[] {
+  const filer = (data as { filer?: unknown } | null | undefined)?.filer;
+  if (typeof filer !== "object" || filer === null || Array.isArray(filer)) return [];
+  return Object.keys(filer).filter((k) => !FILER_KEYS.has(k));
+}
 export type Filer = z.infer<typeof filerSchema>;
 
 /** ReturnHeader Filer children for the 94x forms: EIN, business name (line 2 = trade name), and USAddress when supplied. */

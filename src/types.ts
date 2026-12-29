@@ -8,6 +8,8 @@ export interface Issue {
   message: string;
   /** "illustrative" unless the code is taken from an IRS document in server/schemas/ (see rules.ts). */
   basis: string;
+  /** Input field names the issue is about, when the issue is about several (for example ignored keys). */
+  fields?: string[];
 }
 
 export interface ValidationResult {
