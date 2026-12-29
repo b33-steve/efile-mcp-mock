@@ -44,7 +44,7 @@ const HOSTED_NOTE =
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
     opts.hosted
-      ? `Unknown submissionId ${id}. The hosted sandbox keeps submissions per session, only briefly in memory. Your client must send back the session ID it was given, and a session is dropped after 30 idle minutes. Call mock_submit_return again, or run the sandbox locally (npx -y mcp-efile-mock) for a stable session.`
+      ? `Unknown submissionId ${id}. This ID was not issued by mock_submit_return, or it was changed. The hosted sandbox keeps submissions per session, only briefly in memory. Your client must send back the session ID it was given, and a session is dropped after 30 idle minutes. Call mock_submit_return again, or run the sandbox locally (npx -y mcp-efile-mock) for a stable session.`
       : `Unknown submissionId ${id}`;
   const server = new McpServer(
     { name: "mcp-efile-mock", version: "0.2.1" },
