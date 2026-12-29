@@ -39,7 +39,7 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submission details. A session is dropped after 30 idle minutes, and submission details may be gone on a later call; the acknowledgement outcome is still returned from the submission ID. If get_acknowledgement cannot find an ID, submit again.";
+  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submissions. A session is dropped after 30 idle minutes, and a submission may be gone on a later call. The acknowledgement outcome is still returned from the submission ID; if get_acknowledgement cannot find an ID, submit again.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
@@ -188,7 +188,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Fetch the sandbox result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. The final Accepted/Rejected outcome is recoverable from the submission ID even if the original server instance is gone (a rejection then lists no rule details; re-run validate_return for those). In this sandbox the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
+        "Fetch the sandbox result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. The final outcome is recoverable from the ID itself, so it works across server instances; a rejection rebuilt this way omits the rule codes (re-run validate_return). In this sandbox the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {
         submissionId: z.string().regex(/^\d{13}[0-9a-z]{7}$/, "20-character submission ID from mock_submit_return"),
         format: z.enum(["json", "xml"]).default("json").describe("json (default) or xml for the illustrative acknowledgement XML"),
