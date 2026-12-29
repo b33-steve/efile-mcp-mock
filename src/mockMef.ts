@@ -1,9 +1,12 @@
 /**
  * In-memory MOCK of IRS MeF. No network, no persistence, no credentials.
- * Submission IDs mimic the documented 20-digit shape (6-digit EFIN + year +
- * Julian day + 7-digit sequence) using a fake EFIN of 000000.
+ * Submission IDs mimic the documented 20-character shape (6-digit EFIN + year +
+ * Julian day + 7 lowercase alphanumerics) using a fake EFIN of 000000.
+ * The 7-character suffix carries the outcome the mock decided at submit time plus a short keyed
+ * checksum, so get_acknowledgement still works when the in-memory record is on another server instance.
  * Acknowledgement rule codes below are ILLUSTRATIVE and are not authoritative IRS rule numbers.
  */
+import { createHmac } from "node:crypto";
 import type { Issue } from "./types.js";
 import { err } from "./types.js";
 import type { Header } from "./header.js";
@@ -29,10 +32,13 @@ export interface Acknowledgement {
   status: AckStatus;
   /** "StatusRecord" (Received/Processing) is not proof of acceptance; "Acknowledgement" is the final Accepted/Rejected file. */
   kind: "StatusRecord" | "Acknowledgement";
-  messageId: string;
+  /** Absent when the acknowledgement was rebuilt from the submission ID alone. */
+  messageId?: string;
   testIndicator: "T" | "P";
   mock: true;
   ackTimestamp?: string;
+  /** Present when the acknowledgement was rebuilt from the submission ID (details not in memory). */
+  note?: string;
   errors: Issue[];
   warnings: Issue[];
 }
@@ -58,6 +64,46 @@ export interface MockMefOptions {
 }
 
 export const FAKE_EFIN = "000000";
+
+/**
+ * Key for the submission-ID checksum. Forging a mock acknowledgement has no consequence (this is a practice
+ * server and nothing leaves it), so a fixed built-in key is fine; SANDBOX_ACK_KEY overrides it if set.
+ */
+const BUILTIN_ACK_KEY = "efile-sandbox-practice-ack-v1";
+const ackKey = (): string => process.env.SANDBOX_ACK_KEY || BUILTIN_ACK_KEY;
+
+/** Extension forms (CL-198): their acknowledgement must keep carrying the "nothing was filed" notice. */
+export const EXTENSION_FORMS: ReadonlySet<string> = new Set(["4868", "7004"]);
+
+interface Outcome {
+  status: "Accepted" | "Rejected";
+  testIndicator: "T" | "P";
+  extension: boolean;
+}
+
+/** One-letter outcome code in the submission ID suffix (a-h): bit 0 rejected, bit 1 production indicator, bit 2 extension form. */
+const OUTCOME_LETTERS = "abcdefgh";
+const encodeOutcome = (o: Outcome): string => OUTCOME_LETTERS[(o.status === "Rejected" ? 1 : 0) + (o.testIndicator === "P" ? 2 : 0) + (o.extension ? 4 : 0)]!;
+
+/** 4 base36 characters of HMAC-SHA256 over the 13-digit prefix, the outcome letter and the 2-character nonce. */
+function checksum(body: string): string {
+  const mac = createHmac("sha256", ackKey()).update(body).digest();
+  return (mac.readUInt32BE(0) % 36 ** 4).toString(36).padStart(4, "0");
+}
+
+/**
+ * Outcome decoded from a submission ID alone (no server state), or undefined if the ID is not a
+ * well-formed sandbox ID with a valid checksum.
+ */
+export function decodeSubmissionId(id: string): Outcome | undefined {
+  const m = /^(\d{13})([a-h])([0-9a-z]{2})([0-9a-z]{4})$/.exec(id);
+  if (!m) return undefined;
+  const [, prefix, code, nonce, sum] = m as unknown as [string, string, string, string, string];
+  if (checksum(`${prefix}${code}${nonce}`) !== sum) return undefined;
+  const bits = OUTCOME_LETTERS.indexOf(code);
+  return { status: bits & 1 ? "Rejected" : "Accepted", testIndicator: bits & 2 ? "P" : "T", extension: (bits & 4) !== 0 };
+}
+
 /** Test EIN that always triggers an EIN/name-control style rejection. */
 export const REJECT_EIN = "99-9999999";
 
@@ -78,11 +124,14 @@ export class MockMef {
     this.now = opts.now ?? (() => new Date());
   }
 
-  private newId(d: Date): string {
+  /** Builds a new 20-character submission ID from the current sequence counter (bumped in submit). */
+  private newId(d: Date, outcome: string): string {
     const start = Date.UTC(d.getUTCFullYear(), 0, 0);
     const julian = Math.floor((d.getTime() - start) / 86_400_000);
-    this.seq += 1;
-    return `${FAKE_EFIN}${d.getUTCFullYear()}${String(julian).padStart(3, "0")}${String(this.seq).padStart(7, "0")}`;
+    const prefix = `${FAKE_EFIN}${d.getUTCFullYear()}${String(julian).padStart(3, "0")}`;
+    // 2-character nonce from the counter keeps IDs distinct within an instance (wraps after 1296 per day and outcome).
+    const nonce = (this.seq % 36 ** 2).toString(36).padStart(2, "0");
+    return `${prefix}${outcome}${nonce}${checksum(`${prefix}${outcome}${nonce}`)}`;
   }
 
   private newMessageId(etin: string, d: Date): string {
@@ -104,9 +153,9 @@ export class MockMef {
     header?: Header;
   }): { submissionId: string; status: "Received"; receivedAt: string; transmission: Transmission } {
     const at = this.now();
-    const submissionId = this.newId(at);
     const etin = args.header?.etin ?? "00000";
     const testIndicator = args.header?.testIndicator === "production" ? "P" : "T";
+    this.seq += 1;
     const messageId = this.newMessageId(etin, at);
     const errors: Issue[] = [...args.validationErrors];
 
@@ -137,18 +186,25 @@ export class MockMef {
         args.validationWarnings = [...args.validationWarnings, err("R941X-W01", "(return)", "No accepted original Form 941 for this EIN/year/quarter was found in this sandbox; ATS-style standalone 941-X is allowed")];
       }
     }
-    const transmission = buildTransmission({
-      messageId,
-      etin,
-      softwareId: args.header?.softwareId,
-      testIndicator,
-      timestamp: at.toISOString(),
-      submissions: [{ submissionId, formType: args.formType, taxYear: args.taxYear, xml: args.xml, attachments: (args.header?.attachments ?? []).map((x) => `${x.description.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`) }],
-    });
-    errors.push(...transmission.issues);
+    const attachments = (args.header?.attachments ?? []).map((x) => `${x.description.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`);
+    const transmit = (submissionId: string) =>
+      buildTransmission({
+        messageId,
+        etin,
+        softwareId: args.header?.softwareId,
+        testIndicator,
+        timestamp: at.toISOString(),
+        submissions: [{ submissionId, formType: args.formType, taxYear: args.taxYear, xml: args.xml, attachments }],
+      });
+    // The outcome is part of the submission ID, so decide it first (transmission issues do not depend on the ID value),
+    // then build the transmission with the real ID.
+    errors.push(...transmit("0".repeat(20)).issues);
     if (args.forceReject && errors.length === 0) {
       errors.push(err("X0000-005-01", "(transmission)", "Forced rejection requested for testing (mock rule)"));
     }
+    const finalStatus = errors.length > 0 ? "Rejected" : "Accepted";
+    const submissionId = this.newId(at, encodeOutcome({ status: finalStatus, testIndicator, extension: EXTENSION_FORMS.has(args.formType) }));
+    const transmission = transmit(submissionId);
 
     this.records.set(submissionId, {
       submission: {
@@ -163,7 +219,7 @@ export class MockMef {
         etin,
         testIndicator,
       },
-      finalStatus: errors.length > 0 ? "Rejected" : "Accepted",
+      finalStatus,
       errors,
       warnings: args.validationWarnings,
       pollsRemaining: this.pollsBeforeReady,
@@ -181,9 +237,15 @@ export class MockMef {
     return this.records.get(submissionId)?.submission.formType;
   }
 
+  /** True if the submission is an extension form (4868/7004), from memory or from the submission ID. */
+  isExtensionSubmission(submissionId: string): boolean {
+    const ft = this.records.get(submissionId)?.submission.formType;
+    return ft !== undefined ? EXTENSION_FORMS.has(ft) : (decodeSubmissionId(submissionId)?.extension ?? false);
+  }
+
   getAcknowledgement(submissionId: string): Acknowledgement | undefined {
     const r = this.records.get(submissionId);
-    if (!r) return undefined;
+    if (!r) return this.statelessAcknowledgement(submissionId);
     if (r.pollsRemaining > 0) {
       r.pollsRemaining -= 1;
       return { submissionId, status: "Processing", kind: "StatusRecord", messageId: r.submission.messageId, testIndicator: r.submission.testIndicator, mock: true, errors: [], warnings: [] };
@@ -198,6 +260,29 @@ export class MockMef {
       ackTimestamp: this.now().toISOString(),
       errors: r.errors,
       warnings: r.warnings,
+    };
+  }
+
+  /**
+   * Acknowledgement rebuilt from the submission ID alone, for an ID whose record is not in this instance's memory
+   * (another serverless instance, evicted, or restarted). Returns undefined if the ID's checksum is not valid.
+   * The message ID and the rule details are not in the ID, so a rejection carries a note instead of rule codes.
+   */
+  private statelessAcknowledgement(submissionId: string): Acknowledgement | undefined {
+    const o = decodeSubmissionId(submissionId);
+    if (!o) return undefined;
+    return {
+      submissionId,
+      status: o.status,
+      kind: "Acknowledgement",
+      testIndicator: o.testIndicator,
+      mock: true,
+      ackTimestamp: this.now().toISOString(),
+      errors: [],
+      warnings: [],
+      ...(o.status === "Rejected"
+        ? { note: "This sandbox submission was rejected. The rule details were not kept on this server instance; run validate_return on the same data to see the errors, or submit again." }
+        : { note: "Rebuilt from the submission ID; the message ID and warnings from the original submit are not kept on this server instance." }),
     };
   }
 

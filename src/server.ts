@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FORMS, FORM_IDS, PLANNED_FORMS, UNAVAILABLE_FORMS, buildReturnXml, validateReturn, getForm } from "./registry.js";
-import { MockMef } from "./mockMef.js";
+import { MockMef, EXTENSION_FORMS } from "./mockMef.js";
 import { validateAgainstXsd, type XsdResult } from "./xsd.js";
 import { headerSchema, type Header } from "./header.js";
 
@@ -16,9 +16,8 @@ const data = z
   .describe("Return data as a JSON object using the field names shown by list_supported_forms. Unknown fields are rejected. Use fake values only: EINs start with 00 (e.g. 00-0000000), SSNs look like 000-00-0000.");
 
 /** CL-198: extension forms must say plainly that nothing was filed and no extension was obtained. */
-const EXTENSION_FORMS = new Set(["4868", "7004"]);
 const EXTENSION_NOTICE = "Sandbox: nothing was filed with the IRS and no extension was obtained.";
-const extNotice = (ft: string | undefined) => (ft && EXTENSION_FORMS.has(ft) ? { extensionNotice: EXTENSION_NOTICE } : {});
+const extNotice = (isExtension: boolean) => (isExtension ? { extensionNotice: EXTENSION_NOTICE } : {});
 const MOCK_PREFIX = "Sandbox: test data only; nothing is sent to the IRS. ";
 
 const json = (obj: unknown, isError = false) => ({
@@ -40,7 +39,7 @@ export interface ServerOptions {
 }
 
 const HOSTED_NOTE =
-  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submissions. A session is dropped after 30 idle minutes, and a submission may be gone on a later call; if get_acknowledgement cannot find an ID, submit again.";
+  " This is the public hosted sandbox: it accepts test identifiers only (EINs starting 00, SSNs starting 000) and refuses real-looking SSNs, EINs and bank numbers. Request contents are not logged. Each session has its own temporary server memory for submission details. A session is dropped after 30 idle minutes, and submission details may be gone on a later call; the acknowledgement outcome is still returned from the submission ID. If get_acknowledgement cannot find an ID, submit again.";
 
 export function createServer(mef: MockMef = new MockMef(), opts: ServerOptions = {}): McpServer {
   const unknownId = (id: string) =>
@@ -81,6 +80,7 @@ MOCK_PREFIX +
           ...PLANNED_FORMS,
           ...UNAVAILABLE_FORMS.map((formType) => ({ formType, status: "not available in this sandbox", note: "Not modeled in this version of the sandbox; intentionally not exposed" })),
         ],
+        filerNote: "941, 941-X, 940 and 944 `filer` takes ein, businessName and optionally tradeName and address {line1, city, state (2 letters), zip (5 digits)}; the address is written to the illustrative ReturnHeader Filer USAddress. Other filer keys are rejected.",
         headerFields: fieldList(headerSchema),
         headerNote: "Optional `header` in the return data: Software ID, ETIN, test indicator, signature option, ERO and signer. Without it the sandbox treats the return as a default test transmission. Test EINs must begin 00.",
       }),
@@ -108,7 +108,7 @@ MOCK_PREFIX +
       const xsd = xml ? await validateAgainstXsd(ft, xml) : notChecked();
       // XSD errors are real schema errors: surface them in errors and flip validity.
       const errors = [...validation.errors, ...xsd.errors.map((e) => ({ code: "XSD", path: e.line ? `xml:line ${e.line}` : "xml", message: e.message, basis: "IRS XSD" }))];
-      return json({ notice: MOCK_NOTICE, ...extNotice(ft), formType: ft, ...validation, valid: validation.valid && xsd.status !== "invalid", errors, xsd });
+      return json({ notice: MOCK_NOTICE, ...extNotice(EXTENSION_FORMS.has(ft)), formType: ft, ...validation, valid: validation.valid && xsd.status !== "invalid", errors, xsd });
     },
   );
 
@@ -130,8 +130,8 @@ MOCK_PREFIX +
     },
     async ({ formType: ft, data: d }) => {
       const { xml, validation } = buildReturnXml(ft, d);
-      if (xml === null) return json({ notice: MOCK_NOTICE, ...extNotice(ft), xml: null, validation }, true);
-      return json({ notice: MOCK_NOTICE, ...extNotice(ft), xml, validation, xsd: await validateAgainstXsd(ft, xml) });
+      if (xml === null) return json({ notice: MOCK_NOTICE, ...extNotice(EXTENSION_FORMS.has(ft)), xml: null, validation }, true);
+      return json({ notice: MOCK_NOTICE, ...extNotice(EXTENSION_FORMS.has(ft)), xml, validation, xsd: await validateAgainstXsd(ft, xml) });
     },
   );
 
@@ -148,7 +148,7 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Submit a return to the in-memory sandbox MeF (the submitted return never leaves this process and is not persisted after exit). Returns a 20-digit submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
+        "Submit a return to the in-memory sandbox MeF (the submitted return never leaves this process and is not persisted after exit). Returns a 20-character submission ID, a message ID and an illustrative transmission container shape (header, manifest, zip entry list). Input that fails shape validation is not submitted; business-rule failures are submitted and come back Rejected. Then call get_acknowledgement with the submission ID. Submitting the same accepted return twice is rejected as a duplicate.",
       inputSchema: {
         formType,
         data,
@@ -159,7 +159,7 @@ MOCK_PREFIX +
       const form = getForm(ft);
       const { xml, validation } = buildReturnXml(ft, d);
       if (!form || xml === null) {
-        return json({ notice: MOCK_NOTICE, ...extNotice(ft), submitted: false, reason: "Return failed schema validation; nothing transmitted", validation }, true);
+        return json({ notice: MOCK_NOTICE, ...extNotice(EXTENSION_FORMS.has(ft)), submitted: false, reason: "Return failed schema validation; nothing transmitted", validation }, true);
       }
       const parsed = form.schema.parse(d);
       const res = mef.submit({
@@ -171,7 +171,7 @@ MOCK_PREFIX +
         forceReject,
         header: (parsed as { header?: Header }).header,
       });
-      return json({ notice: MOCK_NOTICE, ...extNotice(ft), submitted: true, ...res, next: "Call get_acknowledgement with this submissionId" });
+      return json({ notice: MOCK_NOTICE, ...extNotice(EXTENSION_FORMS.has(ft)), submitted: true, ...res, next: "Call get_acknowledgement with this submissionId" });
     },
   );
 
@@ -188,9 +188,9 @@ MOCK_PREFIX +
       },
       description:
 MOCK_PREFIX +
-        "Fetch the sandbox result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. In this sandbox the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
+        "Fetch the sandbox result for a submission ID from mock_submit_return. `kind` is 'StatusRecord' while status is Processing (not proof of acceptance) and 'Acknowledgement' once status is Accepted or Rejected; rejected results list errors with codes and basis. Use format 'xml' for the illustrative acknowledgement XML shape. The final Accepted/Rejected outcome is recoverable from the submission ID even if the original server instance is gone (a rejection then lists no rule details; re-run validate_return for those). In this sandbox the result is normally final on the first call; a Processing status appears only if the server is configured with polling delays, in which case repeat the call.",
       inputSchema: {
-        submissionId: z.string().regex(/^\d{20}$/, "20-digit submission ID"),
+        submissionId: z.string().regex(/^\d{13}[0-9a-z]{7}$/, "20-character submission ID from mock_submit_return"),
         format: z.enum(["json", "xml"]).default("json").describe("json (default) or xml for the illustrative acknowledgement XML"),
       },
     },
@@ -198,11 +198,11 @@ MOCK_PREFIX +
       if (format === "xml") {
         const xml = mef.getAcknowledgementXml(submissionId);
         if (!xml) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
-        return json({ notice: MOCK_NOTICE, ...extNotice(mef.getFormType(submissionId)), xml });
+        return json({ notice: MOCK_NOTICE, ...extNotice(mef.isExtensionSubmission(submissionId)), xml });
       }
       const ack = mef.getAcknowledgement(submissionId);
       if (!ack) return json({ notice: MOCK_NOTICE, error: unknownId(submissionId) }, true);
-      return json({ notice: MOCK_NOTICE, ...extNotice(mef.getFormType(submissionId)), ...ack });
+      return json({ notice: MOCK_NOTICE, ...extNotice(mef.isExtensionSubmission(submissionId)), ...ack });
     },
   );
 
