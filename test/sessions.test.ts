@@ -128,10 +128,17 @@ describe("SessionStore", () => {
     for (let i = 0; i < 12; i++) {
       ids.push(mef.submit({ formType: "941", ein: "00-0000000", taxYear: 2025, period: `Q${i}`, xml: "<x/>", validationErrors: [], validationWarnings: [] }).submissionId);
     }
-    expect(mef.getAcknowledgement(ids[0]!)).toBeUndefined();
-    expect(mef.getAcknowledgement(ids[6]!)).toBeUndefined();
-    expect(mef.getAcknowledgement(ids[7]!)).toBeDefined();
-    expect(mef.getAcknowledgement(ids[11]!)).toBeDefined();
+    // Dropped records are no longer in memory: the acknowledgement is rebuilt from the ID alone (no message ID, with a note).
+    for (const i of [0, 6]) {
+      const ack = mef.getAcknowledgement(ids[i]!)!;
+      expect(ack.note).toBeDefined();
+      expect(ack.messageId).toBeUndefined();
+    }
+    for (const i of [7, 11]) {
+      const ack = mef.getAcknowledgement(ids[i]!)!;
+      expect(ack.note).toBeUndefined();
+      expect(ack.messageId).toBeDefined();
+    }
   });
 
   it("deletes a session on request", () => {
@@ -166,10 +173,11 @@ describe("hosted HTTP sessions", () => {
     // Inside one session the duplicate check still works.
     const again = await one.fileReturn("941", base941());
     expect(again.ack.body.errors.map((e: { code: string }) => e.code)).toEqual(["R0000-902-01"]);
-    // And one session cannot read the other's submissions: a third return sent only in session one is unknown to session two.
+    // And one session cannot read the other's submission details: session two gets only the outcome rebuilt from the ID (no message ID).
     const only = await one.call("mock_submit_return", { formType: "941", data: { ...base941(), quarter: 2 } });
     const peek = await two.call("get_acknowledgement", { submissionId: only.body.submissionId });
-    expect(peek.isError).toBe(true);
+    expect(peek.body.messageId).toBeUndefined();
+    expect(peek.body.note).toContain("Rebuilt from the submission ID");
   });
 
   it("works with the shared default handler used by the Vercel function", async () => {
@@ -192,8 +200,10 @@ describe("hosted HTTP sessions", () => {
     expect((await c.call("get_acknowledgement", { submissionId: s.body.submissionId })).isError).toBe(false);
     t = 80 * MIN; // 31 minutes since the last call
     const gone = await c.call("get_acknowledgement", { submissionId: s.body.submissionId });
-    expect(gone.isError).toBe(true);
-    expect(gone.body.error).toContain("npx -y mcp-efile-mock");
+    // Details are gone, but the outcome is still returned from the submission ID.
+    expect(gone.isError).toBe(false);
+    expect(gone.body.messageId).toBeUndefined();
+    expect(gone.body.note).toContain("Rebuilt from the submission ID");
   });
 
   it("bounds sessions: a flood of initialize calls keeps memory at the cap", async () => {
@@ -209,8 +219,8 @@ describe("hosted HTTP sessions", () => {
     await c.initialize();
     const ids: string[] = [];
     for (let q = 1; q <= 4; q++) ids.push((await c.call("mock_submit_return", { formType: "941", data: { ...base941(), quarter: q } })).body.submissionId);
-    expect((await c.call("get_acknowledgement", { submissionId: ids[0]! })).isError).toBe(true);
-    expect((await c.call("get_acknowledgement", { submissionId: ids[3]! })).isError).toBe(false);
+    expect((await c.call("get_acknowledgement", { submissionId: ids[0]! })).body.messageId).toBeUndefined();
+    expect((await c.call("get_acknowledgement", { submissionId: ids[3]! })).body.messageId).toBeDefined();
   });
 
   it("treats a request with no session id as its own empty session, not a shared one", async () => {
@@ -219,10 +229,13 @@ describe("hosted HTTP sessions", () => {
     const a = await noSession.call("mock_submit_return", { formType: "941", data: base941() });
     const b = await noSession.call("mock_submit_return", { formType: "941", data: base941() });
     // Nothing is remembered, so the second send is not a duplicate of the first.
-    expect(a.body.submissionId).toMatch(/^\d{20}$/);
+    expect(a.body.submissionId).toMatch(/^\d{13}[0-9a-z]{7}$/);
+    // No details are kept (no message ID); only the outcome is rebuilt from the submission ID.
     const ack = await noSession.call("get_acknowledgement", { submissionId: b.body.submissionId });
-    expect(ack.isError).toBe(true);
-    expect(ack.body.error).toContain("session");
+    expect(ack.isError).toBe(false);
+    expect(ack.body.messageId).toBeUndefined();
+    expect(ack.body.note).toContain("Rebuilt from the submission ID");
+    expect(ack.body.status).toBe("Accepted");
   });
 
   it("rejects a malformed session id", async () => {

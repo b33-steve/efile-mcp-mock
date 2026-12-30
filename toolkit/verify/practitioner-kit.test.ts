@@ -99,7 +99,7 @@ async function runAndCheck(id: string, formType: string, data: unknown, extra: R
     return { validate: v.body, submit: s.body, ack: undefined };
   }
   expect(s.body.submitted, `${id} submitted`).toBe(true);
-  expect(s.body.submissionId).toMatch(/^\d{20}$/);
+  expect(s.body.submissionId).toMatch(/^\d{13}[0-9a-z]{7}$/);
   const a = await call("get_acknowledgement", { submissionId: s.body.submissionId });
   expect(a.body.kind).toBe("Acknowledgement");
   expect(a.body.mock).toBe(true);

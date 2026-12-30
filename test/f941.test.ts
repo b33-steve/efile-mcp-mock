@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { validateReturn } from "../src/registry.js";
 import { compute941, schema941 } from "../src/forms/f941.js";
-import { base941 } from "./fixtures.js";
+import { buildReturnXml } from "../src/registry.js";
+import { base941, base944, base940 } from "./fixtures.js";
 
 const codes = (xs: { code: string }[]) => xs.map((x) => x.code);
 
@@ -144,5 +145,46 @@ describe("Form 941 math", () => {
 
   it("rejects unsupported form", () => {
     expect(validateReturn("1040", {}).errors[0]?.code).toBe("UNSUPPORTED_FORM");
+  });
+});
+
+describe("filer business address", () => {
+  const address = { line1: "100 Test Street", city: "Testville", state: "FL", zip: "33101" };
+
+  it("writes a supplied address to the ReturnHeader Filer USAddress (941, 944, 940)", () => {
+    for (const [ft, base] of [["941", base941()], ["944", base944()], ["940", base940()]] as const) {
+      const { xml } = buildReturnXml(ft, { ...base, filer: { ...base.filer, address } });
+      expect(xml, ft).toContain("<USAddress>");
+      expect(xml, ft).toContain("<AddressLine1Txt>100 Test Street</AddressLine1Txt>");
+      expect(xml, ft).toContain("<CityNm>Testville</CityNm>");
+      expect(xml, ft).toContain("<StateAbbreviationCd>FL</StateAbbreviationCd>");
+      expect(xml, ft).toContain("<ZIPCd>33101</ZIPCd>");
+    }
+  });
+
+  it("writes the trade name as business name line 2 and omits USAddress when no address is given", () => {
+    const { xml } = buildReturnXml("941", { ...base941(), filer: { ...base941().filer, tradeName: "Test Trade Name" } });
+    expect(xml).toContain("<BusinessNameLine2Txt>Test Trade Name</BusinessNameLine2Txt>");
+    expect(xml).not.toContain("USAddress");
+  });
+
+  it("accepts an unrecognized filer key, ignores it and warns without failing", () => {
+    for (const [ft, base] of [["941", base941()], ["944", base944()], ["940", base940()]] as const) {
+      const data = { ...base, filer: { ...base.filer, businessAddress: address, street: "x" } };
+      const r = validateReturn(ft, data);
+      expect(r.valid, ft).toBe(true);
+      const w = r.warnings.find((x) => x.code === "FILER-IGNORED");
+      expect(w, ft).toBeDefined();
+      expect(w!.fields).toEqual(["filer.businessAddress", "filer.street"]);
+      expect(w!.message).toContain("filer.address");
+      const built = buildReturnXml(ft, data);
+      expect(built.xml, ft).not.toBeNull();
+      expect(built.xml).not.toContain("USAddress");
+      expect(built.validation.warnings.map((x) => x.code)).toContain("FILER-IGNORED");
+    }
+  });
+
+  it("does not warn when the filer keys are all known", () => {
+    expect(validateReturn("941", { ...base941(), filer: { ...base941().filer, address, tradeName: "T" } }).warnings.map((x) => x.code)).not.toContain("FILER-IGNORED");
   });
 });

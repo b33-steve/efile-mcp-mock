@@ -46,10 +46,40 @@ describe("hosted HTTP mock", () => {
     const v = await inSession("validate_return", { formType: "941", data: base941() });
     expect(v.isError).toBe(false);
     const s = await inSession("mock_submit_return", { formType: "941", data: base941() });
-    expect(s.body.submissionId).toMatch(/^\d{20}$/);
+    expect(s.body.submissionId).toMatch(/^\d{13}[0-9a-z]{7}$/);
     const a = await inSession("get_acknowledgement", { submissionId: s.body.submissionId });
     expect(a.body.mock).toBe(true);
     expect(["Accepted", "Rejected"]).toContain(a.body.status);
+  });
+
+  it("returns the acknowledgement when the session's record is not in memory (another instance or session)", async () => {
+    const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    const sid = init.headers.get("mcp-session-id")!;
+    const rpc = async (handler: typeof handleMcpRequest, name: string, args: Record<string, unknown>, session?: string) => {
+      const res = await handler(
+        new Request(URL_, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(session ? { "Mcp-Session-Id": session } : {}) },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } }),
+        }),
+      );
+      const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
+      return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
+    };
+    const s = await rpc(handleMcpRequest, "mock_submit_return", { formType: "941", data: { ...base941(), taxYear: 2031, quarter: 3 } }, sid);
+    const same = await rpc(handleMcpRequest, "get_acknowledgement", { submissionId: s.body.submissionId }, sid);
+    expect(same.body.status).toBe("Accepted");
+    expect(same.body.messageId).toBeDefined(); // full record: unchanged behavior
+    expect(same.body.note).toBeUndefined();
+    vi.resetModules();
+    const fresh = await import("../src/http.js"); // new module instance = new empty session store, like another serverless instance
+    const a = await rpc(fresh.handleMcpRequest, "get_acknowledgement", { submissionId: s.body.submissionId }, sid);
+    expect(a.isError).toBe(false);
+    expect(a.body).toMatchObject({ mock: true, status: "Accepted", kind: "Acknowledgement", submissionId: s.body.submissionId });
+    expect(a.body.notice).toContain("Sandbox");
+    const edited = s.body.submissionId.slice(0, 19) + (s.body.submissionId[19] === "x" ? "y" : "x");
+    const bad = await rpc(fresh.handleMcpRequest, "get_acknowledgement", { submissionId: edited }, sid);
+    expect(bad.isError).toBe(true);
   });
 
   it("explains a missing submission in hosted terms", async () => {
@@ -142,7 +172,7 @@ describe("hosted mock never writes request contents to logs", () => {
         const b = await call("build_return_xml", { formType: ft, data });
         expect(b.isError).toBe(false);
         const sub = await call("mock_submit_return", { formType: ft, data });
-        expect(sub.body.submissionId).toMatch(/^\d{20}$/);
+        expect(sub.body.submissionId).toMatch(/^\d{13}[0-9a-z]{7}$/);
         await call("get_acknowledgement", { submissionId: sub.body.submissionId });
         await call("get_acknowledgement", { submissionId: sub.body.submissionId, format: "xml" });
       }

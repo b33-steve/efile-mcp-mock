@@ -48,8 +48,8 @@ Cross-cutting pieces:
 | `list_supported_forms` | Lists forms, each form's top-level input fields (and which are required), the `header` fields, and which forms are planned or not available. Call first. | read-only, idempotent; closed-world. |
 | `validate_return` | Validates `formType` + JSON `data`: input shape, recomputed line math, deposit/liability checks, header and EIN rules. Returns errors/warnings (code, path, message, basis), computed totals and `xsd` status. Read-only. | read-only, idempotent; closed-world. |
 | `build_return_xml` | Validates, then returns illustrative MeF-style XML plus `xsd` status. Read-only. | read-only, idempotent; closed-world. |
-| `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-digit submission ID, message ID and the illustrative transmission container. Optional `forceReject` test hook. | not read-only, non-destructive (only adds in-memory records), not idempotent; closed-world. |
-| `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). | read-only, idempotent; closed-world. |
+| `mock_submit_return` | Submits to the in-memory mock MeF. Returns a 20-character submission ID (13 digits + 7 lowercase letters or digits, as in MeF), message ID and the illustrative transmission container. Optional `forceReject` test hook. | not read-only, non-destructive (only adds in-memory records), not idempotent; closed-world. |
+| `get_acknowledgement` | Returns the mock status record or acknowledgement for a submission ID (`format`: `json` or `xml`). The final outcome is recoverable from the ID itself, so it works across server instances; a rejection rebuilt this way omits the rule codes (re-run `validate_return`). | read-only, idempotent; closed-world. |
 
 Every tool also declares its MCP `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` annotations; `openWorldHint` is false for all because the mock touches no external system.
 
@@ -83,7 +83,7 @@ A public copy runs at **`https://mcp.efile.technology/mcp`** (MCP Streamable HTT
 - Same five tools, still a mock: it never connects to the IRS and cannot file anything.
 - Test identifiers only. It refuses requests containing real-looking SSNs, EINs, routing or bank account numbers (`src/guard.ts`).
 - Request contents are not logged. The hosted sandbox counts anonymous usage events with Vercel Web Analytics: tool used, a known AI client name and major version, form type, and error type. No request contents. The local `npx` package sends nothing. Details below.
-- Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call; for a stable session run it locally with `npx`.
+- Each MCP session has its own temporary server memory for submissions, dropped after 30 idle minutes, and a submission may be gone on a later call, though the acknowledgement outcome is still returned from the submission ID; for a stable session run it locally with `npx`.
 
 ### Usage counts (hosted sandbox only)
 

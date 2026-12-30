@@ -7,6 +7,7 @@ import { form941X } from "./forms/f941x.js";
 import { form4868 } from "./forms/f4868.js";
 import { form7004 } from "./forms/f7004.js";
 import { checkHeader, type Header } from "./header.js";
+import { ignoredFilerKeys } from "./forms/shared.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const FORMS: Record<string, FormDef<any>> = { "941": form941, "941-X": form941X, "944": form944, "4868": form4868, "7004": form7004, "940": form940 };
@@ -28,6 +29,9 @@ export function getForm(formType: string): FormDef | undefined {
   return FORMS[formType];
 }
 
+/** Forms whose `filer` block uses filerSchema (not strict, so unknown keys are dropped with a warning). */
+const FILER_SCHEMA_FORMS: ReadonlySet<string> = new Set(["941", "941-X", "940", "944"]);
+
 export function validateReturn(formType: string, data: unknown): ValidationResult {
   const form = getForm(formType);
   if (!form) {
@@ -41,6 +45,15 @@ export function validateReturn(formType: string, data: unknown): ValidationResul
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const computed = form.check(parsed.data, errors, warnings);
+  if (FILER_SCHEMA_FORMS.has(formType)) {
+    const ignored = ignoredFilerKeys(data);
+    if (ignored.length > 0) {
+      warnings.push({
+        ...err("FILER-IGNORED", "filer", `Ignored filer fields: ${ignored.join(", ")}. Use filer.address {line1, city, state, zip} and filer.tradeName`),
+        fields: ignored.map((k) => `filer.${k}`),
+      });
+    }
+  }
   const ident = form.identity(parsed.data);
   const idKind = form.idKind ?? "EIN";
   const header = (parsed.data as { header?: Header }).header;
