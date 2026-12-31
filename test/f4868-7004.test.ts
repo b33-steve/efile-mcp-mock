@@ -14,6 +14,31 @@ describe("Form 4868", () => {
     expect(r.computed?.originalDueDate).toBe("2026-04-15");
     expect(r.computed?.extendedDueDate).toBe("2026-10-15");
   });
+  it("uses the June and December deadlines for line 9 in validation and XML", () => {
+    const data = { ...base4868(), nonresidentNoWithholding: true };
+    const { validation, xml } = buildReturnXml("4868", data);
+    expect(validation.errors).toEqual([]);
+    expect(validation.computed).toMatchObject({ originalDueDate: "2026-06-15", extendedDueDate: "2026-12-15" });
+    expect(xml).toContain("<ExtendedDueDt>2026-12-15</ExtendedDueDt>");
+  });
+  it.each([
+    [{ taxYear: 2029, nonresidentNoWithholding: true }, "2030-06-17", "2030-12-16"],
+    [{ fiscalYearEnd: "2025-06-30", nonresidentNoWithholding: true }, "2025-12-15", "2026-06-15"],
+    [{ fiscalYearEnd: "2025-06-30", nonresidentNoWithholding: false }, "2025-10-15", "2026-04-15"],
+    [{ outOfCountry: true }, "2026-04-15", "2026-10-15"],
+  ] as const)("computes deadlines for %j", (fields, originalDueDate, extendedDueDate) => {
+    const result = validateReturn("4868", { ...base4868(), ...fields });
+    expect(result.errors).toEqual([]);
+    expect(result.computed).toMatchObject({ originalDueDate, extendedDueDate });
+  });
+  it("checks the line 9 payment warning against the original June deadline", () => {
+    const warnings = (requestedPaymentDate: string) => codes(validateReturn("4868", {
+      ...base4868(), nonresidentNoWithholding: true, estimatedTaxLiability: 6000, amountPaidWithExtension: 1000,
+      payment: { method: "achDebit", bank: bank(), requestedPaymentDate }, header: hdrIn({ achDebitAgreement: true }),
+    }).warnings);
+    expect(warnings("2026-06-15")).not.toContain("F4868-W06");
+    expect(warnings("2026-06-16")).toContain("F4868-W06");
+  });
   it("weekend due dates roll to Monday", () => {
     // TY2026: Apr 15 2027 is a Thursday; Oct 15 2027 is a Friday. TY2027: Oct 15 2028 is a Sunday -> Monday Oct 16.
     expect(validateReturn("4868", { ...base4868(), taxYear: 2027 }).computed?.extendedDueDate).toBe("2028-10-16");

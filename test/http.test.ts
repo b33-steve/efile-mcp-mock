@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleMcpRequest, MAX_BODY_BYTES } from "../src/http.js";
+import { SessionStore } from "../src/sessions.js";
+import { createMcpHandler, handleMcpRequest, MAX_BODY_BYTES } from "../src/http.js";
 import { findRealIdentifier } from "../src/guard.js";
 import { base941 } from "./fixtures.js";
 
@@ -15,6 +16,18 @@ const post = (body: unknown) =>
 const call = async (name: string, args: Record<string, unknown>, id = 9) => {
   const res = await post({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
   expect(res.status).toBe(200);
+  const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
+  return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
+};
+
+const rpc = async (handler: typeof handleMcpRequest, name: string, args: Record<string, unknown>, session: string, id = 3) => {
+  const res = await handler(
+    new Request(URL_, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "Mcp-Session-Id": session },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
+    }),
+  );
   const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
   return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
 };
@@ -55,17 +68,6 @@ describe("hosted HTTP mock", () => {
   it("returns the acknowledgement when the session's record is not in memory (another instance or session)", async () => {
     const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
     const sid = init.headers.get("mcp-session-id")!;
-    const rpc = async (handler: typeof handleMcpRequest, name: string, args: Record<string, unknown>, session?: string) => {
-      const res = await handler(
-        new Request(URL_, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(session ? { "Mcp-Session-Id": session } : {}) },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } }),
-        }),
-      );
-      const j = (await res.json()) as { result: { isError?: boolean; content: { text: string }[] } };
-      return { isError: j.result.isError === true, body: JSON.parse(j.result.content[0]!.text) as Record<string, any> };
-    };
     const s = await rpc(handleMcpRequest, "mock_submit_return", { formType: "941", data: { ...base941(), taxYear: 2031, quarter: 3 } }, sid);
     const same = await rpc(handleMcpRequest, "get_acknowledgement", { submissionId: s.body.submissionId }, sid);
     expect(same.body.status).toBe("Accepted");
@@ -80,6 +82,29 @@ describe("hosted HTTP mock", () => {
     const edited = s.body.submissionId.slice(0, 19) + (s.body.submissionId[19] === "x" ? "y" : "x");
     const bad = await rpc(fresh.handleMcpRequest, "get_acknowledgement", { submissionId: edited }, sid);
     expect(bad.isError).toBe(true);
+  });
+
+  it("recovers all four concurrent submissions on a new server with an empty session store", async () => {
+    const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    const sid = init.headers.get("mcp-session-id")!;
+    expect(sid).toBeTruthy();
+    const submissions = await Promise.all([1, 2, 3, 4].map((quarter) =>
+      rpc(handleMcpRequest, "mock_submit_return", { formType: "941", data: { ...base941(), quarter } }, sid, quarter + 1)
+    ));
+    const ids = submissions.map(({ isError, body }) => {
+      expect(isError).toBe(false);
+      expect(body.submissionId).toMatch(/^\d{13}[0-9a-z]{7}$/);
+      return body.submissionId;
+    });
+    expect(new Set(ids).size).toBe(4);
+    const fresh = createMcpHandler(new SessionStore());
+    const acks = await Promise.all(ids.map((submissionId, i) =>
+      rpc(fresh, "get_acknowledgement", { submissionId }, sid, i + 6)
+    ));
+    acks.forEach(({ isError, body }, i) => {
+      expect(isError).toBe(false);
+      expect(body).toMatchObject({ mock: true, kind: "Acknowledgement", status: "Accepted", submissionId: ids[i] });
+    });
   });
 
   it("explains a missing submission in hosted terms", async () => {
