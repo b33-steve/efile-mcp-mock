@@ -12,7 +12,7 @@ import { err, type FormDef, type Issue } from "../types.js";
 import { wrapReturn, type XNode } from "../xml.js";
 import { headerNodes } from "../header.js";
 import { checkStated, headerField, bankSchema } from "./shared.js";
-import { iso, rollWeekend } from "../dates.js";
+import { fifteenthAfter, iso, rollWeekend } from "../dates.js";
 
 const nameField = z.string().trim().min(1).max(35);
 const address = z
@@ -55,15 +55,12 @@ export const schema4868 = z
 export type Data4868 = z.infer<typeof schema4868>;
 
 export function dueDates4868(d: Data4868): { original: string; extended: string } {
-  if (d.fiscalYearEnd) {
-    const end = new Date(`${d.fiscalYearEnd}T00:00:00Z`);
-    const orig = rollWeekend(new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 4, 15)));
-    const ext = rollWeekend(new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 10, 15)));
-    return { original: iso(orig), extended: iso(ext) };
-  }
+  const end = new Date(`${d.fiscalYearEnd ?? `${d.taxYear}-12-31`}T00:00:00Z`);
+  // Line 9 moves the 1040-NR deadline to the sixth month after year-end.
+  const months = d.nonresidentNoWithholding ? 6 : 4;
   return {
-    original: iso(rollWeekend(new Date(Date.UTC(d.taxYear + 1, 3, 15)))),
-    extended: iso(rollWeekend(new Date(Date.UTC(d.taxYear + 1, 9, 15)))),
+    original: iso(rollWeekend(fifteenthAfter(end, months))),
+    extended: iso(rollWeekend(fifteenthAfter(end, months + 6))),
   };
 }
 
